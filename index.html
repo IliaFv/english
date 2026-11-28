@@ -25,7 +25,7 @@ body{max-width:520px;margin:0 auto;padding:12px 14px 30px;zoom:.966}
   .top::before{content:"";position:absolute;left:-14px;right:-14px;top:-59.5px;height:1px;background:var(--bd)}
   /* название уровня выше ещё на 3 мм, значки ✅❌🔀 выше на 2 мм */
   .tt,.lvbtn{top:-32.6px}
-  .chips{top:-6.5px}
+  .chips{top:-13px}
 }
 /* слово «Уровни» не подсвечивается при нажатии */
 .dirt{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;outline:none}
@@ -35,7 +35,7 @@ button{font:inherit;color:inherit}
 .hint{color:var(--mut);font-size:14px}
 .rw{transition:transform .15s}.rw.drag{transition:none;position:relative;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.25)}.stb{padding:0}.stb svg{display:block}
 .wdim{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:50}
-.ws{position:fixed;left:0;right:0;bottom:0;z-index:51;max-width:520px;margin:0 auto;background:var(--card);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 24px rgba(0,0,0,.25)}
+.ws{position:fixed;left:14px;right:14px;top:50%;transform:translateY(-50%);z-index:51;max-width:480px;margin:0 auto;background:var(--card);border-radius:20px;padding:16px;box-shadow:0 10px 34px rgba(0,0,0,.35)}
 .ws .wh{text-align:center;font-weight:600;font-size:17px;margin-bottom:6px}
 .wcols{position:relative;display:flex;height:160px;margin-bottom:12px}
 .wcol{flex:1;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;touch-action:pan-y;text-align:center;overscroll-behavior:contain}
@@ -46,7 +46,7 @@ button{font:inherit;color:inherit}
 .wband{position:absolute;left:0;right:0;top:60px;height:40px;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd);pointer-events:none}
 .mp{background:none;border:2px solid var(--ac);border-radius:50%;width:34px;height:34px;font-size:17px;padding:0;line-height:1;flex:none}
 .hnd{font-size:28px;line-height:1;padding:2px 8px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;color:var(--mut)}
-.chips{display:flex;align-items:center;gap:8px;margin-bottom:12px;height:35.6px;position:relative;top:6.5px}
+.chips{display:flex;align-items:center;gap:8px;margin-bottom:12px;height:35.6px;position:relative;top:0}
 .tr .hint{font-size:15.4px}
 .chip,.mini i{border:none;border-radius:10px;padding:8px 14px;font-size:16px;font-weight:600;font-style:normal}
 .g{background:#d3efdd;color:#14532d}.r{background:#f9d3cd;color:#7f1d1d}
@@ -55,8 +55,8 @@ button{font:inherit;color:inherit}
 .ib{background:none;border:1px solid var(--bd);border-radius:8px;padding:5px 10px;font-size:14px}
 .tt{background:none;border:none;padding:0;font:inherit;font-weight:700;font-size:1.2em;line-height:39px;text-align:left;color:var(--tx);position:relative}
 .subline{position:absolute;left:1px;top:31px;font-weight:400;font-size:15px;line-height:1.2;white-space:nowrap;color:var(--tx)}
-.lvbtn{background:none;border:none;padding:0 4px;margin-right:10px;font:inherit;font-size:16px;font-weight:600;line-height:39px;color:var(--ac);white-space:nowrap;position:relative}
-.lvbtn .lvd{margin-left:8px;font-weight:500}.tt .hint{font-size:17px;margin-left:2px}.sub{font-weight:400;font-size:.8em}
+.lvbtn{background:none;border:none;padding:0 4px;margin-right:10px;font:inherit;font-size:1.2em;font-weight:700;line-height:39px;color:var(--ac);white-space:nowrap;position:relative}
+.lvbtn .lvd{margin-left:8px}.tt .hint{font-size:17px;margin-left:2px}.sub{font-weight:400;font-size:.8em}
 .lg{display:flex;gap:8px}.lg .ib{min-width:40px;height:30px;padding:0 10px;display:flex;align-items:center;justify-content:center}.add{font-size:22px;font-weight:600;line-height:1}
 .ad .ei{margin-bottom:10px;font-size:20px}
 .cw{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:2px 6px;margin-bottom:2px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.cw b{font-size:15.4px}
@@ -463,7 +463,7 @@ function toggleStar(id){
   sv();render();
 }
 const starSvg=on=>`<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.8 4.6 1.2 6.5L12 17.4 6.2 20.6l1.2-6.5L2.6 9.5l6.5-.9z" fill="${on?"var(--ac)":"none"}" stroke="${on?"var(--ac)":"var(--mut)"}" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
-const starBtn=id=>id==null?`<button class="ib stb" data-a="star" style="visibility:hidden">${starSvg(false)}</button>`:`<button class="ib stb" data-a="star" aria-label="В «Мои слова»">${starSvg(isStar(id))}</button>`;
+const starBtn=(id,show)=>id==null||!show?`<button class="ib stb" data-a="star" style="visibility:hidden">${starSvg(false)}</button>`:`<button class="ib stb" data-a="star" aria-label="В «Мои слова»">${starSvg(isStar(id))}</button>`;
 function setDir(d){
   if(D.dir===d)return;
   [D.L,D.alt]=[D.alt,D.L];[D.cur,D.altCur]=[D.altCur,D.cur];D.dir=d;
@@ -615,7 +615,7 @@ function render(){
   D.L.forEach(x=>{if(x.fx){const k=vis(x).length;x.n="Урок 1 · "+k+" "+pl(k,x.lv===5||x.lv<2?["слово","слова","слов"]:["фраза","фразы","фраз"])}});
   if(L().fx&&!vis(L()).length){const j=D.order.find(k=>D.L[k]&&vis(D.L[k]).length);if(j!==undefined&&j!==D.cur){D.cur=j;c={att:0,done:false,show:false};sv()}}
   const l=L(),n=cnt(l),id=curId(),tot=vis(l).length,mw=D.W.filter(w=>w.lv===5);
-  const bar=(pen,hide,sid)=>`<div class="bar"><div class="lg">${starBtn(sid)}<button class="ib" data-a="ed"${pen?"":' style="visibility:hidden"'}>✏️</button><button class="ib add" data-a="add"${pen?"":' style="visibility:hidden"'}>+</button><button class="ib" data-a="bulk"${pen?"":' style="visibility:hidden"'}>📋</button></div>${hide?'<button class="ib" data-a="hd">Скрыть</button>':"<span></span>"}</div>`;
+  const bar=(pen,hide,sid)=>`<div class="bar"><div class="lg">${starBtn(sid,pen)}<button class="ib" data-a="ed"${pen?"":' style="visibility:hidden"'}>✏️</button><button class="ib add" data-a="add"${pen?"":' style="visibility:hidden"'}>+</button><button class="ib" data-a="bulk"${pen?"":' style="visibility:hidden"'}>📋</button></div>${hide?'<button class="ib" data-a="hd">Скрыть</button>':"<span></span>"}</div>`;
   let h=`<div class="top"><button class="tt" data-a="tl">${lvt(l)}</button><button class="lvbtn" data-a="lvm">${CEFR[D.lvl.c]}<span class="lvd">${DIFF[D.lvl.d]}</span></button></div>
   <div class="chips"><button class="chip g" data-a="mg">✅ ${n.g}</button><button class="chip r" data-a="mr">❌ ${n.r}</button><span class="tr"><span class="hint">${n.g+n.r} из ${tot}</span><button class="chip sf ${sh?"arm":"shb"}" data-a="sh">${sh?"Сбросить всё?":"🔀"}</button></span></div>`;
   if(bulkOpen){
@@ -662,7 +662,7 @@ function render(){
   }else if(id==null){
     h+=`<div class="card">${bar(false,false)}<div class="ru" style="cursor:default">${tot?"Урок пройден 🎉":(l.lv===5?"Пока нет своих слов":"Здесь нет фраз")}</div><p class="hint">${tot?"Нажми на ❌ сверху — получится новый урок для повторения.":(l.lv===5?"Нажми на русское слово в любом уровне, затем на «+», и слово добавится сюда.":"")}</p></div>`;
   }else{
-    h+=`<div class="card">${D.dir==="gr"?'<div class="bar" style="align-items:center"><div class="lg">'+starBtn(id)+'<button class="mp" data-a="sp">📢</button></div><button class="ib" data-a="hd">Скрыть</button></div>':bar(c.show&&!c.edit,true,id)}
+    h+=`<div class="card">${D.dir==="gr"?'<div class="bar" style="align-items:center"><div class="lg">'+starBtn(id,c.show&&!c.edit)+'<button class="mp" data-a="sp">📢</button></div><button class="ib" data-a="hd">Скрыть</button></div>':bar(c.show&&!c.edit,true,id)}
     <div class="row2"><div class="lf"><div class="ru" data-a="tr">${esc(D.dir==="gr"?gr(id):P[id].r)}</div>
     <div class="gk">${c.edit?`<input id="ei" class="ei" value="${esc(gr(id)).replace(/"/g,"&quot;")}" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="eb"><button data-a="ec">Отмена</button><button class="sv" data-a="es">Сохранить</button></div>`:c.show?(D.dir==="gr"?`<span class="gbtn" style="display:inline-block">${esc(P[id].r)}</span>`:`<button class="gbtn" data-a="sp">${esc(gr(id))}</button>`):'<span class="hint">нажми на фразу, если не знаешь</span>'}</div>
     </div><div class="mcol"><button class="rb ${live?"live":""}" data-a="mic" ${!c.done&&c.att>=3?"disabled":""}>🎤</button><div class="at">${(c.done&&(L().res[id]==="r"||!c.att))?"&nbsp;":(c.done?c.att:Math.min(c.att+1,3))+" из 3"}</div></div></div>
