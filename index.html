@@ -6819,7 +6819,7 @@ const isPhrase=id=>{const w=P[id];return !!w&&(w.lv<MY?w.lv%2===1:/\s/.test(Stri
 function speak(t,slow){
   if(!("speechSynthesis" in window)){say("Озвучка не поддерживается","no");return}
   try{if(rec&&live)rec.abort()}catch(e){}
-  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=slow?0.72:0.9;
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=slow?0.55:0.9;
   const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith("en"));if(v)u.voice=v;speechSynthesis.speak(u);
 }
 const HOM_G=[["two","to","too"],["four","for","fore"],["one","won"],["write","right","rite"],["sea","see","c"],["eye","i","aye"],["no","know"],["new","knew"],["buy","by","bye","b"],["hear","here"],["hour","our"],["son","sun"],["meat","meet"],["red","read"],["bear","bare"],["flower","flour"],["tail","tale"],["wait","weight"],["wear","where","ware"],["sale","sail"],["steel","steal"],["pair","pear","pare"],["hole","whole"],["night","knight"],["peace","piece"],["plane","plain"],["road","rode","rowed"],["root","route"],["sight","site","cite"],["tea","tee","t"],["mail","male"],["eight","ate"],["be","bee"],["flu","flew"],["great","grate"],["heal","heel"],["mind","mined"],["pain","pane"],["past","passed"],["rain","reign","rein"],["wood","would"],["bread","bred"],["break","brake"],["board","bored"],["cell","sell"],["cent","scent","sent"],["dear","deer"],["die","dye"],["fair","fare"],["groan","grown"],["hair","hare"],["him","hymn"],["key","quay"],["lead","led"],["main","mane"],["or","oar","ore"],["pale","pail"],["poor","pour","pore"],["pray","prey"],["stair","stare"],["straight","strait"],["sweet","suite"],["throne","thrown"],["toe","tow"],["vain","vein","vane"],["waist","waste"],["way","weigh"],["weak","week"],["yolk","yoke"],["bean","been"],["blue","blew"],["chilli","chili","chilly"],["colour","color"],["mom","mum","mama"],["tv","television"],["ok","okay"],["theatre","theater"],["grey","gray"],["tyre","tire"],["centre","center"],["jewellery","jewelry"],["programme","program"],["favourite","favorite"],["whale","wale"],["wine","whine"],["witch","which"],["knot","not"],["knows","nose","noes"],["knead","need"],["lessen","lesson"],["current","currant"],["scene","seen"],["tied","tide"],["fur","fir"],["ball","bawl"],["bold","bowled"],["cereal","serial"],["draft","draught"],["flea","flee"],["foul","fowl"],["gait","gate"],["genes","jeans"],["guessed","guest"],["higher","hire"],["idle","idol"],["jam","jamb"],["lone","loan"],["maid","made"],["medal","meddle"],["moose","mousse"],["pause","paws","pores"],["rap","wrap"],["ring","wring"],["sauce","source"],["soar","sore"],["sole","soul"],["some","sum"],["stake","steak"],["tide","tied"],["war","wore"],["yew","you","ewe"]];
@@ -6852,6 +6852,17 @@ function ruLines(id){
     return one>0?Math.round(all/one):1;
   }catch(e){return 1}
 }
+// ответ по-русски может состоять из нескольких слов («Облегчать, содействовать»): достаточно любого; фразы целиком
+function targetsOf(id,rev){
+  const w=P[id];
+  if(!rev)return[norm(w.g)];
+  const raw=String(w.r),whole=normRu(raw);
+  if(!(w.lv<MY?w.lv%2===0:true))return[whole];
+  const inPar=[...raw.matchAll(/\(([^)]*)\)/g)].map(m=>m[1]);
+  const parts=[raw.replace(/\([^)]*\)/g," "),...inPar].flatMap(x=>x.split(/[,;\/]| или /)).map(normRu).filter(Boolean);
+  return[...new Set([whole,...parts])];
+}
+const heardAny=(x,id,rev)=>targetsOf(id,rev).some(t=>heardOk(x,t,rev));
 function mic(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){c.nos=true;say("Нужен Chrome или Safari. Можно внести слово вручную.","no");return}
@@ -6874,7 +6885,7 @@ function mic(){
     if(fin)return;
     const alts=[];for(let k=0;k<e.results.length;k++)for(let i=0;i<e.results[k].length;i++)alts.push(e.results[k][i].transcript);
     const last=e.results[e.results.length-1];
-    if(alts.some(x=>heardOk(x,t,rev)))finish(true);
+    if(alts.some(x=>heardAny(x,id,rev)))finish(true);
     else if(last.isFinal)finish(false,last[0]&&last[0].transcript);
   };
   r.onerror=e=>{
@@ -6895,7 +6906,7 @@ function manCheck(){
   if(!v){manM="Впиши слово";render();manFocus();return}
   const rev=D.dir==="gr",t=rev?normRu(P[id].r):norm(gr(id));
   c.att++;
-  if(heardOk(v,t,rev)){L().res[id]="g";c.done=true;c.show=true;manOpen=false;manT="";manM="";sv();say("Верно! ✅","ok");return}
+  if(heardAny(v,id,rev)){L().res[id]="g";c.done=true;c.show=true;manOpen=false;manT="";manM="";sv();say("Верно! ✅","ok");return}
   if(c.att>=3){L().res[id]="r";c.done=true;c.show=true;manOpen=false;manT="";manM="";sv();say("Не вышло. Слово ушло в ❌, правильный ответ показан.","no");return}
   manM="Не то («"+v+"»). Осталось попыток: "+(3-c.att);manT="";render();manFocus();
 }
@@ -6903,7 +6914,7 @@ const manFocus=()=>setTimeout(()=>{const i=document.getElementById("mi");if(i)i.
 function tapR(){
   const id=curId();if(id==null)return;
   if(!c.done){L().res[id]="r";c.done=true;c.show=true;sv();say("","")}
-  else{c.show=!c.show;render()}
+  else if(!c.show){c.show=true;render()}
 }
 function saveEd(){const id=curId(),i=document.getElementById("ei");if(id==null||!i)return;const v=i.value.trim();if(v){P[id].g=v;sv()}c.edit=false;render()}
 function delL(){
