@@ -7127,10 +7127,10 @@ function delW(id){
 const resetB=()=>{audI=null;dirOpen=false;ordEdit=false;loadOpen=false;lRes=null;lT="";bM="";bShow="";clearTimeout(bT)};
 const OXN=6;   // у Oxford всегда 6 уровней
 // Библиотека целиком одним файлом: «@ Название списка», внутри строки «по-русски | по-английски»
-function libText(){
+function libText(only){
   const o=["// Английский тренажёр: библиотека. Строка: по-русски | по-английски. Скрытое слово: в конце | скрыто",
            "// Каждый список начинается со строки «@ Название». У Oxford 3000 уровни: «# A1 Базовый — Уровень 1 (слова)». Свои слова списка — после строки «# Мои слова»."];
-  D.lorder.forEach(id=>{
+  (only&&D.libs[only]?[only]:D.lorder).forEach(id=>{
     const lib=D.libs[id],hid=new Set(lib.hid||[]),ln=w=>w.r+" | "+w.g+(hid.has(w.id)?" | скрыто":"");
     o.push("","@ "+lib.name);
     if(lib.kind==="ox"){
@@ -7296,14 +7296,14 @@ function libSummary(res){
   }).join("<br>");
 }
 async function shareLib(){
-  const t=libText(),n=Object.values(D.libs).reduce((a,l)=>a+l.W.length,0),d=new Date(),q=x=>String(x).padStart(2,"0");
-  const name="english-library-"+d.getFullYear()+"-"+q(d.getMonth()+1)+"-"+q(d.getDate())+".txt";
+  const lib=D.libs[D.ls]||D.libs.ox,t=libText(lib.id),n=lib.W.length;
+  const name=(lib.name.replace(/[\\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()||"list")+".txt";
   clearTimeout(bT);
   if(navigator.share){
     try{
       let f=null;try{f=new File([t],name,{type:"text/plain"})}catch(e){}
-      if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:"Библиотека"});
-      else await navigator.share({title:"Библиотека",text:t});
+      if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:lib.name});
+      else await navigator.share({title:lib.name,text:t});
       bM="Готово ✅ · слов: "+n;bShow="";bT=setTimeout(()=>{bM="";render()},3000);render();return;
     }catch(e){
       if(e&&e.name==="AbortError"){bM="";render();return}
