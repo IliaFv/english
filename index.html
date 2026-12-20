@@ -35,6 +35,9 @@ button{font:inherit;color:inherit}
 .tr:has(.arm) .hint{display:none}
 .hint{color:var(--mut);font-size:14px}
 .rw{transition:transform .15s}.rw.drag{transition:none;position:relative;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.25)}.mnl{flex:none;background:none;border:1px solid var(--bd);border-radius:10px;padding:6px 4px;font-size:13px;line-height:1.15;color:var(--ac);width:min-content;align-self:flex-start;margin-top:12.8px}
+.whr{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.ws .wh.whw{font-size:25.5px;margin:0}
+.lvname{max-width:52%;overflow:hidden;text-overflow:ellipsis;font-size:1.05em}
+.lib-r{display:flex}.lib-r .cnt{color:var(--mut);font-size:15px}
 .stb{padding:0}.stb svg{display:block}
 .wdim{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:50}
 .ws{position:fixed;left:14px;right:14px;top:50%;transform:translateY(-50%);z-index:51;max-width:480px;margin:0 auto;background:var(--card);border-radius:20px;padding:16px;box-shadow:0 10px 34px rgba(0,0,0,.35)}
@@ -6748,64 +6751,85 @@ DVD-диск | DVD
 Высокий уровень профессионализма сотрудников обеспечивает успех всей компании | The high level of employee skill ensures the success of the whole company
 Новая скоростная магистраль значительно сократила время в пути между двумя городами | The new fast highway greatly reduced travel time between the two cities
 С вершины зелёного холма открывается живописная панорама старинного порта и залива | From the top of the green hill opens a scenic view of the old port and bay`;
-const MY=6,NL=7;   // MY — «Мои слова», NL — число уровней вместе с ними
+let MY=6,NL=7,NLV=6;   // MY — уровень «Мои слова» активного списка (−1 у общего списка «Мои слова»), NLV — число обычных уровней, NL — уровней вместе с «Мои слова»
+const CH=50;           // слов в одном уровне своего списка
 const LVN=["Уровень 1 · слова","Уровень 1 · фразы","Уровень 2 · слова","Уровень 2 · фразы","Уровень 3 · слова","Уровень 3 · фразы"];
 const CEFR=["A1","A2","B1","B2"],DIFF=["Базовый","Средний","Продвинутый"];
 const P={};
+let AL=null,D=null;     // AL — активный список библиотеки, D — все данные
 const rebuildP=()=>{for(const k in P)delete P[k];D.W.forEach(w=>{P[w.id]=w})};
-// слова одного сочетания (A1–B2 × сложность) раскладываются по 6 уровням; «Мои слова» общие для всех сочетаний
-const mainL=cb=>[0,1,2,3,4,5,6].map(i=>({n:"",ids:D.W.filter(w=>i===MY?w.lv===MY:(w.cb===cb&&w.lv===i)).map(w=>w.id),res:{},fx:true,lv:i,...(i===MY?{my:true}:{})}));
+const isOx=()=>AL&&AL.kind==="ox";
+const cbNow=()=>isOx()?D.lvl.c*3+D.lvl.d:0;
+// уровни активного списка: у Oxford слова сочетания (A1–B2 × сложность) раскладываются по 6 уровням, у своих списков уровень = пачка до 50 слов
+const mainL=cb=>{
+  const L=[];
+  for(let i=0;i<NLV;i++)L.push({n:"",ids:D.W.filter(w=>w.lv===i&&(!isOx()||w.cb===cb)).map(w=>w.id),res:{},fx:true,lv:i});
+  if(MY>=0)L.push({n:"",ids:D.W.filter(w=>w.lv===MY).map(w=>w.id),res:{},fx:true,lv:MY,my:true});
+  return L;
+};
 const sets=()=>Object.values(D.S).map(o=>o.L);
-const key=()=>D.dir+":"+(D.lvl.c*3+D.lvl.d);
-const normOrd=o=>{const all=[0,1,2,3,4,5,6];if(!Array.isArray(o)||o.length!==NL||all.some(k=>!o.includes(k)))return all;const r=[0,1,2,3,4,5];r.splice(o.indexOf(MY),0,MY);return r};
+const key=()=>D.dir+":"+cbNow();
+const normOrd=o=>{
+  const all=[...Array(NL).keys()];
+  if(MY<0||!Array.isArray(o)||o.length!==NL||all.some(k=>!o.includes(k)))return all;
+  const r=[...Array(NLV).keys()];r.splice(o.indexOf(MY),0,MY);return r;
+};
 function activate(){
-  const k=key(),cb=D.lvl.c*3+D.lvl.d;
-  if(!D.S[k]){const L=mainL(cb),f=D.order.find(j=>L[j].ids.some(id=>P[id]&&!D.hid.includes(id)));D.S[k]={L,cur:f===undefined?D.order[0]:f}}
+  const k=key(),cb=cbNow();
+  if(!D.S[k]){const L=mainL(cb),f=D.order.find(j=>L[j]&&L[j].ids.some(id=>P[id]&&!D.hid.includes(id)));D.S[k]={L,cur:f===undefined?D.order[0]:f}}
   D.L=D.S[k].L;D.cur=D.S[k].cur;
   if(!(D.cur>=0&&D.cur<D.L.length))D.cur=0;
 }
+// делает активным список D.ls: слова, прогресс, скрытые и порядок уровней берутся из него
+function enterList(){
+  AL=D.libs[D.ls]||D.libs.ox;D.ls=AL.id;
+  NLV=AL.nlv;MY=AL.kind==="my"?-1:NLV;NL=NLV+(MY>=0?1:0);
+  AL.W=AL.W||[];AL.hid=AL.hid||[];AL.S=AL.S||{};AL.order=normOrd(AL.order);
+  rebuildP();
+}
+function setList(id){
+  if(!D.libs[id])return;
+  if(D.S[key()])D.S[key()].cur=D.cur;
+  D.ls=id;enterList();activate();delI=null;rc();sv();
+}
 const defW=()=>parseBase(RAW,{c:0,d:0}).rows.map((x,i)=>({id:i,r:x.r,g:x.g,lv:x.lv,cb:x.cb}));
-const K="trainer-en-3";
-// данные предыдущей версии (trainer-en-2): остаются «Мои слова» с их уроками и настройки; слова уровней заменяются базой Oxford
-const migrate2=o=>{
-  const W=defW(),map={},my=o.W.filter(w=>w.lv===6);
-  my.forEach((w,i)=>{map[w.id]=W.length+i;W.push({id:W.length+i,r:w.r,g:w.g,lv:MY})});
-  const mp=ids=>ids.filter(id=>id in map).map(id=>map[id]);
-  const rr=r=>{const o2={};for(const k in r)if(k in map)o2[map[k]]=r[k];return o2};
-  const conv=S=>{const f=S.find(x=>x.fx&&x.lv===6);return{fx:f?{...f,ids:mp(f.ids),res:rr(f.res),lv:MY,my:true}:null,own:S.filter(x=>!x.fx&&x.lv===6).map(x=>({...x,ids:mp(x.ids),res:rr(x.res),lv:MY,my:true}))}};
-  const p=(o.order||[0,1,2,3,4,5,6]).indexOf(6),ord=[0,1,2,3,4,5];ord.splice(p<0?6:p,0,MY);
-  return{W,nid:W.length,hid:(o.hid||[]).filter(id=>id in map).map(id=>map[id]),S:{},order:ord,dir:o.dir,lvl:o.lvl,keepMy:{ru:conv(o.L),gr:o.alt?conv(o.alt):null}};
+const K="trainer-en-4";
+const mkMy=()=>({id:"my",name:"Мои слова",kind:"my",W:[],S:{},hid:[],order:null,nlv:1});
+// данные предыдущей версии (trainer-en-3): всё становится списком «Oxford 3000», свои слова дублируются в общий список «Мои слова»
+const migrate3=o=>{
+  const ox={id:"ox",name:"Oxford 3000",kind:"ox",W:o.W,S:o.S||{},hid:o.hid||[],order:o.order||null,nlv:6},my=mkMy();
+  let nid=Math.max(o.nid||0,...o.W.map(w=>w.id+1)),n=0;
+  o.W.filter(w=>w.lv===6).forEach(w=>{const id=nid++;my.W.push({id,r:w.r,g:w.g,lv:Math.floor(n/CH),p:w.id,pl:"ox"});w.p=id;w.pl="my";n++});
+  my.nlv=Math.max(1,Math.ceil(n/CH));
+  return{libs:{ox,my},lorder:["ox","my"],ls:"ox",nid,dir:o.dir,lvl:o.lvl,lc:0};
 };
-let D=null;
 try{
   const x=JSON.parse(localStorage.getItem(K)||"null");
-  if(x&&Array.isArray(x.W)&&x.S)D=x;
-  else{const o=JSON.parse(localStorage.getItem("trainer-en-2")||"null");if(o&&Array.isArray(o.W)&&Array.isArray(o.L))D=migrate2(o)}
+  if(x&&x.libs)D=x;
+  else{const o=JSON.parse(localStorage.getItem("trainer-en-3")||"null");if(o&&Array.isArray(o.W)&&o.S)D=migrate3(o)}
 }catch(e){}
-if(!D)D={W:defW(),nid:0,hid:[],S:{},order:null,dir:"ru",lvl:{c:0,d:0}};
-D.hid=D.hid||[];D.nid=Math.max(D.nid||0,...D.W.map(w=>w.id+1));D.S=D.S||{};
-D.order=normOrd(D.order);
+if(!D){const W=defW();D={libs:{ox:{id:"ox",name:"Oxford 3000",kind:"ox",W,S:{},hid:[],order:null,nlv:6},my:mkMy()},lorder:["ox","my"],ls:"ox",nid:W.length,dir:"ru",lvl:{c:0,d:0},lc:0}}
+for(const f of["W","S","hid","order"])Object.defineProperty(D,f,{get(){return AL[f]},set(v){AL[f]=v},enumerable:false,configurable:true});
+D.lorder=(D.lorder||[]).filter(id=>D.libs[id]);Object.keys(D.libs).forEach(id=>{if(!D.lorder.includes(id))D.lorder.push(id)});
+D.nid=Math.max(D.nid||0,...Object.values(D.libs).flatMap(l=>(l.W||[]).map(w=>w.id+1)));D.lc=D.lc||0;
 D.dir=D.dir==="gr"?"gr":"ru";
 if(!D.lvl||!(D.lvl.c>=0&&D.lvl.c<4)||!(D.lvl.d>=0&&D.lvl.d<3))D.lvl={c:0,d:0};
-rebuildP();
+if(!D.libs[D.ls])D.ls="ox";
+enterList();
 activate();
-if(D.keepMy){   // «Мои слова» из старой версии: их уроки и прогресс в обоих направлениях
-  for(const dir of["ru","gr"]){const m=D.keepMy[dir];if(!m)continue;const k=dir+":"+(D.lvl.c*3+D.lvl.d);
-    if(!D.S[k])D.S[k]={L:mainL(D.lvl.c*3+D.lvl.d),cur:D.S[D.dir+":"+(D.lvl.c*3+D.lvl.d)].cur};
-    const L=D.S[k].L;if(m.fx)L[MY]=m.fx;m.own.forEach(x=>L.push(x))}
-  delete D.keepMy;activate();
-}
 const sv=()=>{try{if(D.S[key()])D.S[key()].cur=D.cur;localStorage.setItem(K,JSON.stringify(D,function(k,v){return this===D&&k==='L'?undefined:v}))}catch(e){}};
-let c,msg,mc,live=false,rec=null,delI=null,lt=null,lp=false,showH=false,hI=null,pickOpen=false,addOpen=false,showCW=false,cwI=null,aR="",aG="",aM="",bM="",bT=null,loadOpen=false,lT="",lRes=null,bShow="",cwBack=false,bulkOpen=false,bkT="",bkM="",bkOk=false,ordEdit=false,dirOpen=false,lvmOpen=false,wSel=[3,1],manOpen=false,manT="",manM="";
+let c,msg,mc,live=false,rec=null,delI=null,lt=null,lp=false,showH=false,hI=null,pickOpen=false,addOpen=false,showCW=false,cwI=null,aR="",aG="",aM="",bM="",bT=null,loadOpen=false,lT="",lRes=null,bShow="",cwBack=false,bulkOpen=false,bkT="",bkM="",bkOk=false,ordEdit=false,dirOpen=false,lvmOpen=false,wSel=[3,1],manOpen=false,manT="",manM="",libOpen=false,libAct=null,libDel=null,renOpen=null,renT="",renM="";
 const rc=()=>{c={att:0,done:false,show:false};msg="";mc=""};rc();
+let audI=null,audSig=null,audT=null,libMv=null;
 const L=()=>D.L[D.cur],gr=id=>P[id].g,vis=l=>l.ids.filter(id=>P[id]&&!D.hid.includes(id));
 const cnt=l=>{const n={g:0,r:0};vis(l).forEach(id=>{if(l.res[id])n[l.res[id]]++});return n};
 const curId=()=>{const v=vis(L());if(c.id!=null&&v.includes(c.id))return c.id;const f=v.find(id=>!L().res[id]);if(f!=null)c.id=f;return f};
 const esc=s=>String(s).replace(/[&<>]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[m])),ea=s=>esc(s).replace(/"/g,"&quot;");
-const lvh=i=>{if(i===MY)return '<b style="color:var(--ac)">Мои слова</b>';const a=LVN[i].split(" · ");return "<b>"+a[0]+'</b> <span class="sub">('+a[1]+")</span>"};
+const lvName=i=>isOx()?LVN[i].split(" · "):["Уровень "+(i+1),""];
+const lvh=i=>{if(i===MY)return '<b style="color:var(--ac)">Мои слова</b>';const a=lvName(i);return "<b>"+a[0]+"</b>"+(a[1]?' <span class="sub">('+a[1]+")</span>":"")};
 const lvt=l=>{
-  const i=l.lv,sub=(i<MY?"("+LVN[i].split(" · ")[1]+")":"")+(l.fx?"":(i<MY?" ":"")+"· "+esc(l.n.split(" · ")[0]));
-  const main=i===MY?'<b style="color:var(--ac)">Мои слова</b>':"<b>"+LVN[i].split(" · ")[0]+"</b>";
+  const i=l.lv,a=i===MY?null:lvName(i),sub=(a&&a[1]?"("+a[1]+")":"")+(l.fx?"":(a&&a[1]?" ":"")+"· "+esc(l.n.split(" · ")[0]));
+  const main=i===MY?'<b style="color:var(--ac)">Мои слова</b>':"<b>"+a[0]+"</b>";
   return main+' <span class="hint">▾</span>'+(sub?'<span class="subline">'+sub+'</span>':"");
 };
 const pl=(n,a)=>{const m=n%100,d=n%10;return a[(m>10&&m<15)?2:d===1?0:(d>1&&d<5)?1:2]};
@@ -6815,7 +6839,7 @@ const norm=s=>String(s).toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9 ]/
 function lev(a,b){const m=a.length,n=b.length,d=[];for(let i=0;i<=m;i++)d[i]=[i];for(let j=0;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
 const close=(a,b)=>a&&b&&1-lev(a,b)/Math.max(a.length,b.length)>=0.8;
 function say(t,k){msg=t;mc=k||"";render()}
-const isPhrase=id=>{const w=P[id];return !!w&&(w.lv<MY?w.lv%2===1:/\s/.test(String(w.g).trim()))};
+const isPhrase=id=>{const w=P[id];return !!w&&(isOx()&&w.lv<MY?w.lv%2===1:/\s/.test(String(w.g).trim()))};
 function speak(t,slow){
   if(!("speechSynthesis" in window)){say("Озвучка не поддерживается","no");return}
   try{if(rec&&live)rec.abort()}catch(e){}
@@ -6857,9 +6881,10 @@ function targetsOf(id,rev){
   const w=P[id];
   if(!rev)return[norm(w.g)];
   const raw=String(w.r),whole=normRu(raw);
-  if(!(w.lv<MY?w.lv%2===0:true))return[whole];
+  if(isOx()&&w.lv<MY&&w.lv%2===1)return[whole];
   const inPar=[...raw.matchAll(/\(([^)]*)\)/g)].map(m=>m[1]);
   const parts=[raw.replace(/\([^)]*\)/g," "),...inPar].flatMap(x=>x.split(/[,;\/]| или /)).map(normRu).filter(Boolean);
+  if(!(isOx()&&w.lv<MY&&w.lv%2===0)&&parts.some(x=>x.split(" ").length>3))return[whole];
   return[...new Set([whole,...parts])];
 }
 const heardAny=(x,id,rev)=>targetsOf(id,rev).some(t=>heardOk(x,t,rev));
@@ -6911,6 +6936,25 @@ function manCheck(){
   manM="Не то («"+v+"»). Осталось попыток: "+(3-c.att);manT="";render();manFocus();
 }
 const manFocus=()=>setTimeout(()=>{const i=document.getElementById("mi");if(i)i.focus()},0);
+const audS=()=>{if(!D.aud||typeof D.aud!=="object")D.aud=typeof D.aud==="string"?{[D.aud]:1}:{};return D.aud},sigFor=lv=>AL.id+"/"+key()+"/"+lv,sigNow=()=>sigFor(L().lv),audMark=x=>D.dir==="gr"&&!!audS()[sigFor(x.lv)];
+const audioOn=()=>D.dir==="gr"&&!!audS()[sigNow()];
+const atx=()=>{const id=curId();return (c.done&&(L().res[id]==="r"||!c.att))?"&nbsp;":(c.done?c.att:Math.min(c.att+1,3))+" из 3"};
+function audAuto(){
+  clearTimeout(audT);if(!audioOn())return;
+  const id=curId();if(id==null)return;
+  audT=setTimeout(()=>{if(!audioOn()||c.show||c.done)return;const i=curId();if(i==null||i!==id)return;speak(gr(i),isPhrase(i))},500);
+}
+function audPlay(){
+  const id=curId();if(id==null||c.show)return;
+  if(!c.done&&c.att>=3)return;
+  c.att++;
+  if(c.att>=3)say("Попытки закончились. Нажми на надпись — увидишь перевод.","no");else say("","");
+  speak(gr(id),isPhrase(id));
+}
+function audGo(){
+  const x=D.L[audI];if(!x){audI=null;render();return}
+  D.cur=audI;audI=null;audS()[sigNow()]=1;pickOpen=false;resetB();rc();sv();render();audAuto();
+}
 function tapR(){
   const id=curId();if(id==null)return;
   if(!c.done){L().res[id]="r";c.done=true;c.show=true;sv();say("","")}
@@ -6952,21 +6996,46 @@ function tick(v){
     o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+0.04);
   }catch(e){}
 }
-function dropWord(id){
-  D.W=D.W.filter(w=>w.id!==id);delete P[id];D.hid=D.hid.filter(x=>x!==id);
-  sets().forEach(S=>S.forEach(l=>{l.ids=l.ids.filter(x=>x!==id);delete l.res[id]}));
+function libDrop(lib,id){
+  lib.W=lib.W.filter(w=>w.id!==id);lib.hid=(lib.hid||[]).filter(x=>x!==id);
+  Object.values(lib.S||{}).forEach(o=>o.L.forEach(l=>{l.ids=l.ids.filter(x=>x!==id);delete l.res[id]}));
+  if(AL===lib)delete P[id];
 }
-const myCopy=id=>{const w=P[id];return w?D.W.find(x=>x.lv===MY&&x.r===w.r&&x.g===w.g):null};
-const isStar=id=>{const w=P[id];return !!w&&(w.lv===MY||!!myCopy(id))};
+// слово из активного списка (и его парная копия в «Моих словах» или в исходном списке)
+function dropWord(id){
+  const w=P[id];if(!w)return;
+  libDrop(AL,id);
+  if(w.p!=null&&D.libs[w.pl])libDrop(D.libs[w.pl],w.p);
+}
+// слово в общий список «Мои слова»: уровни по 50 слов, новый уровень создаётся, когда прежний заполнен
+function aggAddW(r,g,pairId,pairLib){
+  const lib=D.libs.my,id=D.nid++,lv=Math.floor(lib.W.length/CH),w={id,r,g,lv};
+  if(pairId!=null){w.p=pairId;w.pl=pairLib}
+  lib.W.push(w);
+  if(lv>=lib.nlv)lib.nlv=lv+1;
+  Object.values(lib.S).forEach(o=>{
+    while(o.L.filter(x=>x.fx).length<=lv){const nf=o.L.filter(x=>x.fx).length;o.L.splice(nf,0,{n:"",ids:[],res:{},fx:true,lv:nf});if(o.cur>=nf)o.cur++}
+    o.L.find(x=>x.fx&&x.lv===lv).ids.push(id);
+  });
+  if(AL===lib){P[id]=w;NLV=lib.nlv;NL=NLV;if(!lib.order.includes(lv))lib.order.push(lv)}
+  return id;
+}
+function addMyWord(r,g){
+  if(AL.kind==="my")return aggAddW(r,g,null,null);
+  const id=D.nid++,w={id,r,g,lv:MY};D.W.push(w);P[id]=w;
+  sets().forEach(S=>{const f=S.find(x=>x.fx&&x.lv===MY);if(f)f.ids.push(id)});
+  const ex=D.libs.my.W.find(x=>x.p==null&&x.r===r&&x.g===g);if(ex){ex.p=id;ex.pl=AL.id;w.p=ex.id}else w.p=aggAddW(r,g,id,AL.id);w.pl="my";
+  return id;
+}
+const myCopy=id=>{const w=P[id];return w&&AL.kind!=="my"?D.W.find(x=>x.lv===MY&&x.r===w.r&&x.g===w.g):null};
+const isStar=id=>{const w=P[id];if(!w)return false;if(AL.kind==="my")return true;return w.lv===MY||!!myCopy(id)};
 function toggleStar(id){
   const w=P[id];if(!w)return;
   tick(30);
-  if(w.lv===MY){dropWord(id);sv();rc();render();return}
+  if(AL.kind==="my"||w.lv===MY){dropWord(id);sv();rc();render();return}
   const c=myCopy(id);
   if(c){dropWord(c.id);sv();render();return}
-  const nid=D.nid++,nw={id:nid,r:w.r,g:w.g,lv:MY};D.W.push(nw);P[nid]=nw;
-  sets().forEach(S=>S.find(x=>x.fx&&x.lv===MY).ids.push(nid));
-  sv();render();
+  addMyWord(w.r,w.g);sv();render();
 }
 const starSvg=on=>`<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.8 4.6 1.2 6.5L12 17.4 6.2 20.6l1.2-6.5L2.6 9.5l6.5-.9z" fill="${on?"var(--ac)":"none"}" stroke="${on?"var(--ac)":"var(--mut)"}" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
 const starBtn=(id,show)=>id==null||!show?`<button class="ib stb" data-a="star" style="visibility:hidden">${starSvg(false)}</button>`:`<button class="ib stb" data-a="star" aria-label="В «Мои слова»">${starSvg(isStar(id))}</button>`;
@@ -6983,7 +7052,7 @@ function setCombo(c,d){
 function shufNow(){clearTimeout(st);sh=false;shufL(L());sv();rc();render()}
 function shuf(){
   clearTimeout(st);sh=false;
-  const lv=L().lv,f=mainL(D.lvl.c*3+D.lvl.d)[lv];shufA(f.ids);
+  const lv=L().lv,f=mainL(cbNow())[lv];shufA(f.ids);
   D.L=D.L.filter(x=>x.fx||x.lv!==lv);D.S[key()].L=D.L;
   D.L[lv]=f;D.cur=lv;delI=null;sv();rc();render();
 }
@@ -7010,37 +7079,79 @@ function mk(){
   shufA(ids);putL(ids,"❌ "+ids.length,!!l.my,l.lv);
   sv();rc();render();
 }
+// автоперевод при добавлении слова: пишешь в одной строке — в другой появляется перевод
+let trT=null,trSeq=0,aAutoR=false,aAutoG=false;
+async function trFetch(q,from,to){
+  try{const r=await fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(q)+"&langpair="+from+"|"+to),j=await r.json(),t=j&&j.responseData&&j.responseData.translatedText;
+    if(t&&+j.responseStatus===200&&!/MYMEMORY WARNING|INVALID|QUERY LENGTH/i.test(t))return t}catch(e){}
+  try{const r=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl="+from+"&tl="+to+"&dt=t&q="+encodeURIComponent(q)),j=await r.json(),t=j[0].map(x=>x[0]).join("");if(t)return t}catch(e){}
+  return null;
+}
+function trFix(t,src){
+  t=String(t).trim();
+  if(!/[.!?…]$/.test(src))t=t.replace(/[.!?…]+$/,"");
+  const a=src.charAt(0),b=t.charAt(0);
+  if(a&&a===a.toLowerCase()&&a!==a.toUpperCase()&&b&&b!==b.toLowerCase()&&t.slice(1)===t.slice(1).toLowerCase())t=b.toLowerCase()+t.slice(1);
+  return t;
+}
+function setOther(fromRu,v,auto){
+  if(fromRu){aG=v;aAutoG=auto;const i=document.getElementById("ag");if(i)i.value=v}
+  else{aR=v;aAutoR=auto;const i=document.getElementById("ar");if(i)i.value=v}
+}
+function autoTr(src){
+  clearTimeout(trT);const my=++trSeq,fromRu=src==="ar",q=(fromRu?aR:aG).trim();
+  if(fromRu)aAutoR=false;else aAutoG=false;
+  const otherAuto=fromRu?aAutoG:aAutoR,otherVal=(fromRu?aG:aR).trim();
+  if(!q){if(otherAuto)setOther(fromRu,"",false);return}
+  if(otherVal&&!otherAuto)return;
+  trT=setTimeout(async()=>{
+    const t=await trFetch(q,fromRu?"ru":"en",fromRu?"en":"ru");
+    if(my!==trSeq||!addOpen||!t)return;
+    if((fromRu?aR:aG).trim()!==q)return;
+    const o=(fromRu?aG:aR).trim(),oa=fromRu?aAutoG:aAutoR;
+    if(o&&!oa)return;
+    setOther(fromRu,trFix(t,q),true);
+  },600);
+}
 function addW(){
   const r=aR.trim(),g=aG.trim();
   if(!r||!g){aM="Заполни оба поля";render();return}
-  const id=D.nid++,w={id,r,g,lv:MY};
-  D.W.push(w);P[id]=w;sets().forEach(S=>S.find(x=>x.fx&&x.lv===MY).ids.push(id));
-  aR="";aG="";aM="Добавлено ✅";sv();render();
+  addMyWord(r,g);
+  aR="";aG="";aAutoR=aAutoG=false;clearTimeout(trT);trSeq++;aM="Добавлено ✅";sv();render();
   setTimeout(()=>{const i=document.getElementById("ar");if(i)i.focus()},0);
 }
 function delW(id){
-  D.W=D.W.filter(w=>w.id!==id);delete P[id];
-  D.hid=D.hid.filter(x=>x!==id);
-  sets().forEach(S=>S.forEach(l=>{l.ids=l.ids.filter(x=>x!==id);delete l.res[id]}));
+  dropWord(id);
   cwI=null;sv();rc();render();
 }
-const resetB=()=>{dirOpen=false;ordEdit=false;loadOpen=false;lRes=null;lT="";bM="";bShow="";clearTimeout(bT)};
-function baseText(){
-  const o=["// Английский тренажёр: база слов. Строка: по-русски | по-английски. Скрытое слово: в конце | скрыто","// Заголовок: # Сложность A1–B2 Базовый/Средний/Продвинутый — Уровень 1–3 (слова/фразы)"];
-  const g={};D.W.forEach(w=>{if(w.lv<MY)(g[w.cb+":"+w.lv]=g[w.cb+":"+w.lv]||[]).push(w)});
-  for(let cb=0;cb<12;cb++)for(let i=0;i<MY;i++){
-    const ws=g[cb+":"+i];if(!ws)continue;
-    o.push("","# "+CEFR[cb/3|0]+" "+DIFF[cb%3]+" — "+LVN[i].replace(" · "," (")+")");
-    ws.forEach(w=>o.push(w.r+" | "+w.g+(D.hid.includes(w.id)?" | скрыто":"")));
-  }
-  o.push("","# Мои слова");D.W.filter(w=>w.lv===MY).forEach(w=>o.push(w.r+" | "+w.g+(D.hid.includes(w.id)?" | скрыто":"")));
+const resetB=()=>{audI=null;dirOpen=false;ordEdit=false;loadOpen=false;lRes=null;lT="";bM="";bShow="";clearTimeout(bT)};
+const OXN=6;   // у Oxford всегда 6 уровней
+// Библиотека целиком одним файлом: «@ Название списка», внутри строки «по-русски | по-английски»
+function libText(){
+  const o=["// Английский тренажёр: библиотека. Строка: по-русски | по-английски. Скрытое слово: в конце | скрыто",
+           "// Каждый список начинается со строки «@ Название». У Oxford 3000 уровни: «# A1 Базовый — Уровень 1 (слова)». Свои слова списка — после строки «# Мои слова»."];
+  D.lorder.forEach(id=>{
+    const lib=D.libs[id],hid=new Set(lib.hid||[]),ln=w=>w.r+" | "+w.g+(hid.has(w.id)?" | скрыто":"");
+    o.push("","@ "+lib.name);
+    if(lib.kind==="ox"){
+      const g={};lib.W.forEach(w=>{if(w.lv<OXN)(g[w.cb+":"+w.lv]=g[w.cb+":"+w.lv]||[]).push(w)});
+      for(let cb=0;cb<12;cb++)for(let i=0;i<OXN;i++){
+        const ws=g[cb+":"+i];if(!ws)continue;
+        o.push("","# "+CEFR[cb/3|0]+" "+DIFF[cb%3]+" — "+LVN[i].replace(" · "," (")+")");ws.forEach(w=>o.push(ln(w)));
+      }
+      o.push("","# Мои слова");lib.W.filter(w=>w.lv===OXN).forEach(w=>o.push(ln(w)));
+    }else if(lib.kind==="user"){
+      lib.W.filter(w=>w.lv<lib.nlv).forEach(w=>o.push(ln(w)));
+      const my=lib.W.filter(w=>w.lv===lib.nlv);if(my.length){o.push("","# Мои слова");my.forEach(w=>o.push(ln(w)))}
+    }else lib.W.forEach(w=>o.push(ln(w)));   // «Мои слова»: все слова списка, в том числе помеченные звёздочкой в других списках
+  });
   return o.join("\n");
 }
-// def — сочетание из колеса (A1–B2 и сложность): к нему относятся заголовки без указания сочетания
-function parseBase(t,def){
-  const rows=[];let cur=null,n=0;
+// Oxford: def — сочетание из колеса (A1–B2 и сложность), к нему относятся заголовки без указания сочетания; off — смещение номера строки
+function parseBase(t,def,off){
+  off=off||0;const rows=[];let cur=null,n=0;
   const lines=String(t).replace(/\r/g,"").split("\n"),DD=["базовый","средний","продвинутый"];
-  const bad=(i,m)=>({err:"Строка "+(i+1)+": "+m});
+  const bad=(i,m)=>({err:"Строка "+(i+1+off)+": "+m});
   for(let i=0;i<lines.length;i++){
     const s=lines[i].trim();if(!s||s.startsWith("//"))continue;
     const low=s.toLowerCase();
@@ -7058,23 +7169,76 @@ function parseBase(t,def){
     const p=s.split("|").map(x=>x.trim());
     if(p.length<2||p.length>3||!p[0]||!p[1]||(p.length===3&&p[2].toLowerCase()!=="скрыто"))return bad(i,"ожидается «по-русски | по-английски»");
     let lv;
-    if(cur.my)lv=MY;
+    if(cur.my)lv=OXN;
     else if(cur.kind)lv=(cur.num-1)*2+(cur.kind==="фразы"?1:0);
     else if(cur.old)lv=[0,2,1,3,5][cur.num-1];
     else return bad(i,"под заголовком уровня нужна строка «слова» или «фразы»");
     rows.push({cb:cur.my?-1:cur.cb,lv,r:p[0],g:p[1],h:p.length===3});n++;
   }
-  if(!n)return{err:"В тексте нет слов. Это точно копия из тренажёра?"};
-  if(!rows.some(x=>x.lv<MY))return{err:"В файле нет слов для уровней. Раздел «Мои слова» при загрузке не используется."};
   return{rows,n};
 }
-function applyBase(res){
-  // заменяются только те уровни (сочетание A1–B2 × сложность × уровень × слова/фразы), которые есть в файле; «Мои слова» остаются как есть
-  const lvRows=res.rows.filter(x=>x.lv<MY),aff=new Map();
-  lvRows.forEach(x=>{if(!aff.has(x.cb))aff.set(x.cb,new Set());aff.get(x.cb).add(x.lv)});
-  const gone=new Set(D.W.filter(w=>w.lv<MY&&aff.has(w.cb)&&aff.get(w.cb).has(w.lv)).map(w=>w.id));
+// свой список: строки слов, «# Мои слова» — его собственная база; остальные «#» и строки «слова/фразы» пропускаются
+function parseUser(lines,off){
+  const rows=[],my=[];let isMy=false;
+  for(let i=0;i<lines.length;i++){
+    const s=lines[i].trim();if(!s||s.startsWith("//"))continue;
+    const low=s.toLowerCase();
+    if(s[0]==="#"){isMy=/^#\s*мои слова/.test(low);continue}
+    if(low==="слова"||low==="фразы")continue;
+    const p=s.split("|").map(x=>x.trim());
+    if(p.length<2||p.length>3||!p[0]||!p[1]||(p.length===3&&p[2].toLowerCase()!=="скрыто"))return{err:"Строка "+(i+1+off)+": ожидается «по-русски | по-английски»"};
+    (isMy?my:rows).push({r:p[0],g:p[1],h:p.length===3});
+  }
+  return{rows,my};
+}
+const stem=f=>String(f||"").replace(/\.[^.]*$/,"").replace(/[_-]+/g," ").trim();
+function parseLib(t,fname){
+  const lines=String(t).replace(/\r/g,"").split("\n"),secs=[];let cur=null,pre=[];
+  lines.forEach((l,i)=>{
+    const s=l.trim();
+    if(s.startsWith("@")){cur={name:s.replace(/^@\s*/,"").trim()||"Список",lines:[],off:i+1};secs.push(cur);return}
+    if(cur)cur.lines.push(l);else pre.push(l);
+  });
+  if(!secs.length){
+    const ox=pre.some(l=>/^\s*#\s*(?:[aа][12]|[bв][12]|базовый|средний|продвинутый|уровень)/i.test(l));
+    secs.push({name:ox?"Oxford 3000":(stem(fname)||"Список "+(D.lc+1)),lines:pre,off:0});
+  }
+  const out=[];let n=0;
+  for(const sec of secs){
+    const nm=sec.name.toLowerCase();
+    if(nm==="oxford 3000"||nm==="оксфорд 3000"){
+      const r=parseBase(sec.lines.join("\n"),D.lvl,sec.off);if(r.err)return r;
+      const lv=r.rows.filter(x=>x.lv<OXN),my=r.rows.filter(x=>x.lv===OXN);
+      out.push({kind:"ox",name:"Oxford 3000",rows:lv,my});n+=r.n;
+    }else if(nm==="мои слова"){
+      const r=parseUser(sec.lines,sec.off);if(r.err)return r;
+      out.push({kind:"my",name:"Мои слова",rows:r.rows.concat(r.my),my:[]});n+=r.rows.length+r.my.length;
+    }else{
+      const r=parseUser(sec.lines,sec.off);if(r.err)return r;
+      if(!r.rows.length&&!r.my.length)continue;
+      out.push({kind:"user",name:sec.name,rows:r.rows,my:r.my});n+=r.rows.length+r.my.length;
+    }
+  }
+  if(!n)return{err:"В файле нет слов. Это точно копия из тренажёра или список «по-русски | по-английски»?"};
+  return{secs:out,n};
+}
+function withList(id,fn){
+  if(D.S[key()])D.S[key()].cur=D.cur;
+  const keep=D.ls;D.ls=id;enterList();
+  try{fn()}finally{D.ls=D.libs[keep]?keep:"ox";enterList();activate()}
+}
+// недостающие свои слова (без повторов) в активный список; скрытые остаются скрытыми
+function addMyRows(rows){
+  const seen=new Set(D.W.filter(w=>w.lv===MY).map(w=>(w.r+"|"+w.g).toLowerCase()));
+  rows.forEach(x=>{const k=(x.r+"|"+x.g).toLowerCase();if(seen.has(k))return;seen.add(k);const id=addMyWord(x.r,x.g);if(x.h&&id!=null)D.hid.push(id)});
+}
+// Oxford: заменяются только те уровни (сочетание × уровень × слова/фразы), которые есть в файле
+function applyOx(rows){
+  const aff=new Map();
+  rows.forEach(x=>{if(!aff.has(x.cb))aff.set(x.cb,new Set());aff.get(x.cb).add(x.lv)});
+  const gone=new Set(D.W.filter(w=>w.lv<OXN&&aff.has(w.cb)&&aff.get(w.cb).has(w.lv)).map(w=>w.id));
   D.W=D.W.filter(w=>!gone.has(w.id));D.hid=D.hid.filter(id=>!gone.has(id));
-  lvRows.forEach(x=>{const id=D.nid++;D.W.push({id,r:x.r,g:x.g,lv:x.lv,cb:x.cb});if(x.h)D.hid.push(id)});
+  rows.forEach(x=>{const id=D.nid++;D.W.push({id,r:x.r,g:x.g,lv:x.lv,cb:x.cb});if(x.h)D.hid.push(id)});
   rebuildP();
   Object.keys(D.S).forEach(k=>{
     const cb=+k.split(":")[1],lvs=aff.get(cb);if(!lvs)return;
@@ -7084,31 +7248,117 @@ function applyBase(res){
     const f=D.order.find(j=>S[j].ids.some(id=>P[id]&&!D.hid.includes(id)));
     D.S[k].cur=f===undefined?D.order[0]:f;
   });
-  activate();
-  resetB();pickOpen=false;showCW=false;addOpen=false;showH=false;hI=null;delI=null;sv();rc();
-  const nb=[...aff.values()].reduce((t,x)=>t+x.size,0);
-  msg="База загружена ✅ · слов: "+lvRows.length+" · уровней: "+nb+" · «Мои слова» без изменений";mc="ok";render();
 }
-async function shareBase(){
-  const t=baseText(),n=D.W.length,d=new Date(),q=x=>String(x).padStart(2,"0");
-  const name="english-"+d.getFullYear()+"-"+q(d.getMonth()+1)+"-"+q(d.getDate())+".txt";
+const newName=(n,self)=>{let b=n,k=2;const taken=x=>Object.values(D.libs).some(l=>l.id!==self&&l.name.toLowerCase()===x.toLowerCase());while(taken(b)||/^(oxford 3000|оксфорд 3000|мои слова)$/i.test(b))b=n+" ("+k++ +")";return b};
+function createUser(sec){
+  const id="u"+(++D.lc),W=[],hid=[];
+  sec.rows.forEach((x,i)=>{const wid=D.nid++;W.push({id:wid,r:x.r,g:x.g,lv:Math.floor(i/CH)});if(x.h)hid.push(wid)});
+  const nlv=Math.max(1,Math.ceil(W.length/CH));
+  D.libs[id]={id,name:newName(sec.name,id),kind:"user",W,S:{},hid,order:null,nlv};D.lorder.push(id);
+  if(sec.my.length)withList(id,()=>addMyRows(sec.my));
+  return id;
+}
+function replaceUser(lib,sec){
+  withList(lib.id,()=>{
+    const my=D.W.filter(w=>w.lv===MY),hid=D.hid.filter(id=>my.some(w=>w.id===id)),W=[];
+    sec.rows.forEach((x,i)=>{const wid=D.nid++;W.push({id:wid,r:x.r,g:x.g,lv:Math.floor(i/CH)});if(x.h)hid.push(wid)});
+    const nlv=Math.max(1,Math.ceil(W.length/CH));
+    my.forEach(w=>{w.lv=nlv});
+    lib.W=W.concat(my);lib.hid=hid;lib.nlv=nlv;lib.S={};lib.order=null;
+    enterList();
+    if(sec.my.length)addMyRows(sec.my);
+  });
+}
+function applyLib(res){
+  let lists=0,words=0;const keep=D.ls;
+  for(const sec of res.secs){
+    if(sec.kind==="ox"){
+      withList("ox",()=>{if(sec.rows.length)applyOx(sec.rows);if(sec.my.length)addMyRows(sec.my)});words+=sec.rows.length+sec.my.length;lists++;
+    }else if(sec.kind==="my"){
+      const seen=new Set(D.libs.my.W.map(w=>(w.r+"|"+w.g).toLowerCase()));
+      sec.rows.forEach(x=>{const k=(x.r+"|"+x.g).toLowerCase();if(seen.has(k))return;seen.add(k);const id=aggAddW(x.r,x.g,null,null);if(x.h)D.libs.my.hid.push(id)});
+      words+=sec.rows.length;lists++;
+    }else{
+      const ex=Object.values(D.libs).find(l=>l.kind==="user"&&l.name.toLowerCase()===sec.name.toLowerCase());
+      if(ex)replaceUser(ex,sec);else createUser(sec);
+      words+=sec.rows.length+sec.my.length;lists++;
+    }
+  }
+  D.ls=D.libs[keep]?keep:"ox";enterList();activate();
+  resetB();pickOpen=false;libOpen=false;showCW=false;addOpen=false;showH=false;hI=null;delI=null;sv();rc();
+  msg="Библиотека загружена ✅ · списков: "+lists+" · слов: "+words;mc="ok";render();
+}
+function libSummary(res){
+  return res.secs.map(sec=>{
+    const ex=sec.kind==="user"&&Object.values(D.libs).some(l=>l.kind==="user"&&l.name.toLowerCase()===sec.name.toLowerCase());
+    const act=sec.kind==="ox"?"заменит указанные уровни":sec.kind==="my"?"добавит недостающие слова":ex?"заменит слова списка":"новый список";
+    return "<b>"+esc(sec.name)+"</b> — "+sec.rows.length+(sec.my.length?" + "+sec.my.length+" своих":"")+" сл. · "+act;
+  }).join("<br>");
+}
+async function shareLib(){
+  const t=libText(),n=Object.values(D.libs).reduce((a,l)=>a+l.W.length,0),d=new Date(),q=x=>String(x).padStart(2,"0");
+  const name="english-library-"+d.getFullYear()+"-"+q(d.getMonth()+1)+"-"+q(d.getDate())+".txt";
   clearTimeout(bT);
   if(navigator.share){
     try{
       let f=null;try{f=new File([t],name,{type:"text/plain"})}catch(e){}
-      if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:"База слов"});
-      else await navigator.share({title:"База слов",text:t});
+      if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:"Библиотека"});
+      else await navigator.share({title:"Библиотека",text:t});
       bM="Готово ✅ · слов: "+n;bShow="";bT=setTimeout(()=>{bM="";render()},3000);render();return;
     }catch(e){
       if(e&&e.name==="AbortError"){bM="";render();return}
     }
   }
+  try{
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/plain"}));a.download=name;document.body.appendChild(a);a.click();
+    setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},1500);
+    bM="Файл сохранён в «Загрузки» ✅ · слов: "+n;bShow="";bT=setTimeout(()=>{bM="";render()},4000);render();return;
+  }catch(e){}
   let ok=false;
   try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
-  if(!ok){try{const ta=document.createElement("textarea");ta.value=t;ta.style.cssText="position:fixed;top:0;left:0;opacity:0";document.body.appendChild(ta);ta.focus();ta.select();ok=document.execCommand("copy");ta.remove()}catch(e){}}
   if(ok){bM="Скопировано ✅ · слов: "+n+". Вставь в заметку или в чат.";bShow="";bT=setTimeout(()=>{bM="";render()},4000)}
-  else{bM="Не удалось поделиться. Выдели текст ниже и скопируй вручную.";bShow=t}
+  else{bM="Не удалось сохранить. Выдели текст ниже и скопируй вручную.";bShow=t}
   render();
+}
+// ----- окна библиотеки -----
+function libHTML(){
+  const rows=D.lorder.map(id=>{
+    const lib=D.libs[id],user=lib.kind==="user";
+    if(libMv)return `<div class="les rw${id===libMv?" on":""}" data-lk="${id}" style="cursor:default"><span><b${lib.kind!=="user"?' style="color:var(--ac)"':""}>${esc(lib.name)}</b></span><span style="display:flex;align-items:center;gap:10px"><span class="cnt">${lib.W.length}</span>${id===libMv?'<span class="hnd">≡</span>':""}</span></div>`;
+    let h=`<button class="les lib-r${id===D.ls?" on":""}${user?" libr":""}" data-lib="${id}"><span><b${lib.kind!=="user"?' style="color:var(--ac)"':""}>${esc(lib.name)}</b></span><span class="cnt">${lib.W.length}</span></button>`;
+    if(libAct===id)h+=`<div class="dl"><span>«${esc(lib.name)}»</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="no" data-a="lmv">Переместить</button> <button class="no" data-a="lrn">Переименовать</button> <button class="yes" data-a="ldl">Удалить</button></span></div>`;
+    if(libDel===id)h+=`<div class="dl"><span>Удалить «${esc(lib.name)}» и все её слова?</span><span><button class="no" data-a="lnx">Нет</button> <button class="yes" data-a="ldy">Удалить</button></span></div>`;
+    return h;
+  }).join("");
+  return `<div class="wdim" data-a="libx"></div><div class="ws" style="max-height:84vh;overflow-y:auto"><div class="whr"><button class="ib" data-a="bl2">Загрузить</button><div class="wh whw" style="font-size:22px">Библиотека</div><button class="ib" data-a="lsv">Сохранить</button></div>
+  ${bM?`<div class="fb ${/^(Скопировано|Готово|Файл)/.test(bM)?"ok":"no"}" style="font-size:15px;margin:0 0 8px">${esc(bM)}</div>`:""}${bShow?`<textarea readonly class="ei" rows="6" style="font-size:13px;text-align:left;margin-bottom:8px">${esc(bShow)}</textarea>`:""}
+  ${rows}<p class="hint" style="pointer-events:none;margin:6px 0 8px">${libMv?`Тяни «${esc(D.libs[libMv].name)}» за ≡ вверх или вниз, потом нажми «Готово».`:"Удерживай свой список, чтобы переместить, переименовать или удалить."}</p>
+  ${libMv?'<button class="next" data-a="lmvx">Готово</button>':'<button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px" data-a="libx">Закрыть</button>'}</div>`;
+}
+function renHTML(){
+  return `<div class="wdim" data-a="rnx"></div><div class="ws" style="top:12%;transform:none"><div class="wh">Переименовать список</div>
+  <input id="rn" class="ei" value="${ea(renT)}" autocomplete="off" spellcheck="false" style="font-size:22px">
+  <div class="fb no" style="font-size:16px;min-height:22px">${esc(renM)}</div>
+  <div class="eb"><button data-a="rnx">Отмена</button><button class="sv" data-a="rnk">Готово</button></div></div>`;
+}
+function openList(id){
+  libOpen=false;pickOpen=false;lvmOpen=false;libAct=null;libDel=null;resetB();
+  if(id!==D.ls)setList(id);
+  render();
+}
+function renCheck(){
+  const lib=D.libs[renOpen];if(!lib){renOpen=null;render();return}
+  const i=document.getElementById("rn"),v=(i?i.value:renT).trim();renT=v;
+  if(!v){renM="Впиши название";render();return}
+  if(Object.values(D.libs).some(l=>l.id!==lib.id&&l.name.toLowerCase()===v.toLowerCase())||/^(oxford 3000|оксфорд 3000|мои слова)$/i.test(v)){renM="Такое название уже есть";render();return}
+  lib.name=v;renOpen=null;renM="";libOpen=true;sv();render();
+}
+function delList(id){
+  const lib=D.libs[id];if(!lib||lib.kind!=="user")return;
+  lib.W.filter(w=>w.pl==="my").forEach(w=>{const m=D.libs.my.W.find(x=>x.id===w.p);if(m){delete m.p;delete m.pl}});
+  delete D.libs[id];D.lorder=D.lorder.filter(x=>x!==id);
+  if(D.ls===id){D.ls="ox";enterList();activate();rc()}
+  libDel=null;libAct=null;sv();render();
 }
 function pickFile(){
   const i=document.createElement("input");i.type="file";i.style.cssText="position:fixed;top:0;left:0;opacity:0;width:1px;height:1px";
@@ -7116,7 +7366,7 @@ function pickFile(){
     const f=i.files&&i.files[0];try{i.remove()}catch(e){}
     if(!f)return;
     const rd=new FileReader();
-    rd.onload=()=>{lT=String(rd.result||"");const r=parseBase(lT,D.lvl);if(r.err){bM=r.err}else{lRes=r;bM=""}render()};
+    rd.onload=()=>{lT=String(rd.result||"");const r=parseLib(lT,f.name);if(r.err){bM=r.err}else{lRes=r;bM=""}render()};
     rd.onerror=()=>{bM="Не удалось прочитать файл.";render()};
     rd.readAsText(f,"UTF-8");
   };
@@ -7124,14 +7374,14 @@ function pickFile(){
 }
 function bulkAdd(){
   const lines=String(bkT).replace(/\r/g,"").split("\n"),bad=[];let add=0,dup=0;
-  const seen=new Set(D.W.map(w=>(w.r+"|"+w.g).toLowerCase())),myS=sets().map(S=>S.find(x=>x.fx&&x.lv===MY));
+  const seen=new Set(D.W.map(w=>(w.r+"|"+w.g).toLowerCase()));
   lines.forEach(raw=>{
     const t=raw.trim();if(!t)return;
     const q=t.split("|").map(x=>x.trim());
     if(q.length!==2||!q[0]||!q[1]){bad.push(raw);return}
     const k=(q[0]+"|"+q[1]).toLowerCase();
     if(seen.has(k)){dup++;return}
-    seen.add(k);const id=D.nid++,w={id,r:q[0],g:q[1],lv:MY};D.W.push(w);P[id]=w;myS.forEach(m=>m.ids.push(id));add++;
+    seen.add(k);addMyWord(q[0],q[1]);add++;
   });
   bkT=bad.join("\n");
   const parts=[];
@@ -7147,11 +7397,12 @@ async function pasteBase(){
   render();
 }
 function render(){
-  D.L.forEach(x=>{if(x.fx){const k=vis(x).length;x.n="Урок 1 · "+k+" "+pl(k,x.lv===MY||x.lv%2===0?["слово","слова","слов"]:["фраза","фразы","фраз"])}});
+  D.L.forEach(x=>{if(x.fx){const k=vis(x).length;x.n="Урок 1 · "+k+" "+pl(k,!isOx()||x.lv===MY||x.lv%2===0?["слово","слова","слов"]:["фраза","фразы","фраз"])}});
   if(L().fx&&!vis(L()).length){const j=D.order.find(k=>D.L[k]&&vis(D.L[k]).length);if(j!==undefined&&j!==D.cur){D.cur=j;c={att:0,done:false,show:false};sv()}}
-  const l=L(),n=cnt(l),id=curId(),tot=vis(l).length,mw=D.W.filter(w=>w.lv===MY);
-  const bar=(pen,hide,sid)=>`<div class="bar"><div class="lg">${starBtn(sid,pen)}<button class="ib" data-a="ed"${pen?"":' style="visibility:hidden"'}>✏️</button><button class="ib add" data-a="add"${pen?"":' style="visibility:hidden"'}>+</button><button class="ib" data-a="bulk"${pen?"":' style="visibility:hidden"'}>📋</button></div>${hide?'<button class="ib" data-a="hd">Скрыть</button>':"<span></span>"}</div>`;
-  let h=`<div class="top"><button class="tt" data-a="tl">${lvt(l)}</button><button class="lvbtn" data-a="lvm">${CEFR[D.lvl.c]}<span class="lvd">${DIFF[D.lvl.d]}</span></button></div>
+  const l=L(),n=cnt(l),id=curId(),tot=vis(l).length,mw=AL.kind==="my"?D.W.slice():D.W.filter(w=>w.lv===MY);
+  const aon=audioOn();
+  const bar=(pen,hide,sid,nb)=>`<div class="bar"><div class="lg">${starBtn(sid,pen)}<button class="ib" data-a="ed"${pen?"":' style="visibility:hidden"'}>✏️</button><button class="ib add" data-a="add"${pen?"":' style="visibility:hidden"'}>+</button>${nb?"":`<button class="ib" data-a="bulk"${pen?"":' style="visibility:hidden"'}>📋</button>`}</div>${hide?'<button class="ib" data-a="hd">Скрыть</button>':"<span></span>"}</div>`;
+  let h=`<div class="top"><button class="tt" data-a="tl">${lvt(l)}</button>${isOx()?`<button class="lvbtn" data-a="lvm">${CEFR[D.lvl.c]}<span class="lvd">${DIFF[D.lvl.d]}</span></button>`:`<button class="lvbtn lvname" data-a="lib">${esc(AL.name)}</button>`}</div>
   <div class="chips"><button class="chip g" data-a="mg">✅ ${n.g}</button><button class="chip r" data-a="mr">❌ ${n.r}</button><span class="tr"><span class="hint">${n.g+n.r} из ${tot}</span><button class="chip sf ${sh?"arm":"shb"}" data-a="sh">${sh?"Сбросить всё?":"🔀"}</button></span></div>`;
   if(bulkOpen){
     h+=`<div class="card ad"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0 6px"><div class="ru" style="cursor:default;font-size:22px;padding:0;text-align:left">Добавить списком</div><button class="ib" data-a="abw2" style="font-size:14px;padding:8px 10px;color:var(--ac);border-color:var(--ac);white-space:nowrap;flex:none">База моих слов</button></div>
@@ -7175,37 +7426,37 @@ function render(){
     <button class="les${D.dir==="gr"?" on":""}" data-a="dirg"><span><b>Английский → Русский</b></span><span>${D.dir==="gr"?"✓":""}</span></button>
     <button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="dirx">Закрыть</button></div>`;
   }else if(pickOpen&&loadOpen&&lRes){
-    const lvr=lRes.rows.filter(x=>x.lv<MY),hn=lvr.filter(x=>x.h).length,cbn=new Set(lvr.map(x=>x.cb)).size,lvn=new Set(lvr.map(x=>x.cb+":"+x.lv)).size;
-    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Заменить базу?</div>
-    <p class="hint" style="pointer-events:none;font-size:16px;color:var(--tx)">Слов в файле: ${lvr.length} (скрытых: ${hn}).<br>Уровней: ${lvn} из 72 (сочетаний A1–B2 и сложности: ${cbn} из 12).</p>
-    <p class="hint" style="pointer-events:none">Слова и прогресс этих уровней будут заменены. Всё остальное и «Мои слова» останутся без изменений; раздел «Мои слова» из файла не используется.</p>
-    <div class="eb"><button data-a="lbk">Назад</button><button class="sv" data-a="lap">Заменить базу</button></div></div>`;
+    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Загрузить в библиотеку?</div>
+    <p class="hint" style="pointer-events:none;font-size:15px;color:var(--tx);text-align:left">${libSummary(lRes)}</p>
+    <p class="hint" style="pointer-events:none">Остальные списки, а у Oxford — остальные уровни, останутся без изменений. Свои слова не удаляются: недостающие добавятся.</p>
+    <div class="eb"><button data-a="lbk">Назад</button><button class="sv" data-a="lap">Загрузить</button></div></div>`;
   }else if(pickOpen&&loadOpen){
-    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Загрузить базу</div>
-    <p class="hint" style="pointer-events:none">Выбери файл, который ты отправлял через «Поделиться», или вставь текст из заметки в поле ниже.</p>
+    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Загрузить в библиотеку</div>
+    <p class="hint" style="pointer-events:none">Выбери файл с библиотекой или обычный список «по-русски | по-английски» (он станет новым списком), либо вставь текст в поле ниже.</p>
     <button class="next" data-a="lfile" style="margin-bottom:10px">Выбрать файл</button>
     <textarea id="lt" class="ei" rows="9" placeholder="# Уровень 1&#10;Хлеб | Bread" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:15px;text-align:left;font-family:inherit">${esc(lT)}</textarea>
     <div class="fb no" style="font-size:16px">${esc(bM)}</div>
     <div class="eb"><button data-a="lc">Отмена</button><button data-a="lpst">Вставить</button><button class="sv" data-a="lck">Проверить</button></div></div>`;
   }else if(pickOpen){
-    h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0"><button class="ib" data-a="bl">Загрузить</button><div class="ru dirt" style="cursor:default;font-size:22px;padding:0">Уровни</div><button class="ib" data-a="bs">Поделиться</button></div>${bM?`<div class="fb ${/^(Скопировано|Готово)/.test(bM)?"ok":"no"}" style="font-size:16px">${esc(bM)}</div>`:""}${bShow?`<textarea readonly class="ei" rows="8" style="font-size:14px;text-align:left;margin-bottom:8px">${esc(bShow)}</textarea>`:""}`+
+    h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0">${D.dir==="gr"?`<button class="ib" data-a="aall" style="font-size:18px;${D.order.some(k=>D.L[k]&&D.L[k].fx&&vis(D.L[k]).length)&&D.order.every(k=>!(D.L[k]&&D.L[k].fx&&vis(D.L[k]).length)||audMark(D.L[k]))?"border-color:var(--ac)":""}">📢</button>`:`<button class="ib" data-a="bl">Загрузить</button>`}<div class="ru dirt" style="cursor:default;font-size:22px;padding:0">Уровни</div><button class="ib" data-a="lib">Библиотека</button></div>${bM?`<div class="fb ${/^(Скопировано|Готово)/.test(bM)?"ok":"no"}" style="font-size:16px">${esc(bM)}</div>`:""}${bShow?`<textarea readonly class="ei" rows="8" style="font-size:14px;text-align:left;margin-bottom:8px">${esc(bShow)}</textarea>`:""}`+
     (D.L.some(x=>x.fx&&vis(x).length)?"":'<p class="hint" style="pointer-events:none">Пока нет слов.</p>')+D.order.map(k=>{const x=D.L[k];if(!x||!x.fx||!vis(x).length)return"";
       if(ordEdit)return `<div class="les rw${k===MY?" on":""}" data-k="${k}" style="cursor:default"><span>${lvh(k)}</span><span style="display:flex;align-items:center;gap:10px"><span class="mini">${vis(x).length}</span>${k===MY?'<span class="hnd">≡</span>':""}</span></div>`;
-      return `<button class="les${k===MY?" lvr":""} ${k===D.cur?"on":""}" data-i="${k}"><span>${lvh(x.lv)}</span><span class="mini">${vis(x).length}</span></button>`}).join("")+
+      if(k===audI)return `<div class="dl" style="background:var(--card);color:var(--tx);border:1px solid var(--ac)"><span>${lvh(x.lv)}</span><span>${audMark(x)?'<button class="ok" data-a="audoff">📢 Выключить</button>':'<button class="ok" data-a="audgo">📢</button>'} <button class="no" data-a="audno" style="border:1px solid var(--bd);color:var(--tx)">Отменить</button></span></div>`;
+      return `<button class="les${k===MY?" lvr":""} ${k===D.cur?"on":""}" data-i="${k}"><span>${audMark(x)?'<span style="margin-right:8px">📢</span>':""}${lvh(x.lv)}</span><span class="mini">${vis(x).length}</span></button>`}).join("")+
     '<p class="hint" style="pointer-events:none;margin-top:4px">'+(ordEdit?"Тяни «Мои слова» за ≡ вверх или вниз, потом нажми «Готово».":"Удерживай «Мои слова», чтобы переместить их в списке.")+'</p>'+
     (ordEdit?`<button class="next" data-a="ordx" style="margin-top:8px">Готово</button>`:`<button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="pc">Закрыть</button>`)+`</div>`;
   }else if(id==null){
-    h+=`<div class="card">${bar(false,false)}<div class="ru" style="cursor:default">${tot?"Урок пройден 🎉":(l.lv===MY?"Пока нет своих слов":"Здесь нет фраз")}</div><p class="hint">${tot?"Нажми на ❌ сверху — получится новый урок для повторения.":(l.lv===MY?"Нажми на русское слово в любом уровне, затем на «+», и слово добавится сюда.":"")}</p></div>`;
+    h+=`<div class="card">${bar(false,false)}<div class="ru" style="cursor:default">${tot?"Урок пройден 🎉":(l.lv===MY||AL.kind==="my"?"Пока нет своих слов":"Здесь нет слов")}</div>${tot?'<button class="next" data-a="redo" style="margin-top:10px">Пройти урок заново</button>':""}<p class="hint">${tot?"Нажми на ❌ сверху, чтобы создать новый урок из ошибок.":(l.lv===MY||AL.kind==="my"?"Нажми на русское слово в любом списке, затем на «+» или звёздочку, и слово добавится сюда.":"")}</p></div>`;
   }else{
-    h+=`<div class="card">${D.dir==="gr"?'<div class="bar" style="align-items:center"><div class="lg">'+starBtn(id,c.show&&!c.edit)+'<button class="mp" data-a="sp">📢</button></div><button class="ib" data-a="hd">Скрыть</button></div>':bar(c.show&&!c.edit,true,id)}
-    <div class="row2"><div class="lf"><div class="ru" data-a="tr">${esc(D.dir==="gr"?gr(id):P[id].r)}</div>
-    <div class="gk">${c.edit?`<input id="ei" class="ei" value="${esc(gr(id)).replace(/"/g,"&quot;")}" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="eb"><button data-a="ec">Отмена</button><button class="sv" data-a="es">Сохранить</button></div>`:c.show?(D.dir==="gr"?`<span class="gbtn" style="display:inline-block">${esc(P[id].r)}</span>`:`<button class="gbtn" data-a="sp">${esc(gr(id))}</button>`):'<span class="hint">нажми на фразу, если не знаешь</span>'}</div>
+    h+=`<div class="card">${aon&&!c.show?'<div class="bar" style="align-items:center"><div style="margin-left:28px;width:59px;display:flex;justify-content:center"><button class="ib" data-a="tr" style="height:30px;padding:0 10px;white-space:nowrap">не знаю</button></div><button class="ib" data-a="hd" style="height:30px">Скрыть</button></div>':D.dir==="gr"&&!c.show&&!aon?'<div class="bar" style="align-items:center"><div class="lg"><button class="mp" data-a="sp">📢</button></div><button class="ib" data-a="hd">Скрыть</button></div>':bar(c.show&&!c.edit,true,id,D.dir==="gr")}
+    <div class="row2">${aon&&!c.show?`<div class="mcol" style="margin-left:28px"><button class="rb" data-a="aud" ${!c.done&&c.att>=3?"disabled":""}>📢</button><div class="at">${atx()}</div></div>`:""}<div class="lf">${aon&&!c.show?"":D.dir==="gr"&&c.show?`<div class="ru" style="cursor:default"><button class="gbtn" data-a="sp">${esc(gr(id))}</button></div>`:`<div class="ru" data-a="tr">${esc(D.dir==="gr"?gr(id):P[id].r)}</div>`}
+    <div class="gk">${c.edit?`<input id="ei" class="ei" value="${esc(gr(id)).replace(/"/g,"&quot;")}" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="eb"><button data-a="ec">Отмена</button><button class="sv" data-a="es">Сохранить</button></div>`:c.show?(D.dir==="gr"?`<span style="display:inline-block;font-size:26px;font-weight:600;padding:10px 4px;max-width:100%;word-break:break-word;user-select:none;-webkit-user-select:none">${esc(P[id].r)}</span>`:`<button class="gbtn" data-a="sp">${esc(gr(id))}</button>`):(aon?"":'<span class="hint">нажми на фразу, если не знаешь</span>')}</div>
     </div>${c.nos&&!c.done&&c.att<3?'<button class="mnl" data-a="man">внести вручную</button>':""}<div class="mcol"><button class="rb ${live?"live":""}" data-a="mic" ${!c.done&&c.att>=3?"disabled":""}>🎤</button><div class="at">${(c.done&&(L().res[id]==="r"||!c.att))?"&nbsp;":(c.done?c.att:Math.min(c.att+1,3))+" из 3"}</div></div></div>
     <div class="fb ${mc}">${esc(msg)}</div>
     ${c.done?'<button class="next" data-a="nx">Далее →</button>':""}</div>`;
   }
   const cx=l.lv;
-  const own=D.L.map((x,i)=>{if(x.lv!==cx)return"";if(i===delI)return `<div class="dl"><span>Удалить «${esc(x.n)}»?</span><span><button class="no" data-a="dn">Нет</button> <button class="yes" data-a="dy">Удалить</button></span></div>`;const m=cnt(x);return `<button class="les ${i===D.cur?"on":""}" data-i="${i}"><span>${nm(x)}</span><span class="mini"><i class="g">${m.g}</i><i class="r">${m.r}</i> / ${vis(x).length}</span></button>`}).join("");
+  const own=D.L.map((x,i)=>{if(x.lv!==cx)return"";if(i===delI)return `<div class="dl"><span>Удалить «${esc(x.n)}»?</span><span><button class="no" data-a="dn">Нет</button> <button class="yes" data-a="dy">Удалить</button></span></div>`;const m=cnt(x),dn=vis(x).length>0&&m.g+m.r===vis(x).length;return `<button class="les ${i===D.cur?"on":""}" data-i="${i}"><span>${dn?'<span style="margin-right:8px">🎉</span>':""}${nm(x)}</span><span class="mini"><i class="g">${m.g}</i><i class="r">${m.r}</i> / ${vis(x).length}</span></button>`}).join("");
   if(own)h+='<h3>Уроки <span class="hint" style="font-weight:400">· удерживай, чтобы удалить (кроме первого)</span></h3>'+own;
   if(D.hid.length){
     h+=`<button class="rs" data-a="hl">Скрытые фразы: ${D.hid.length} ${showH?"▲":"▼"}</button>`;
@@ -7217,27 +7468,40 @@ function render(){
     <input id="mi" class="ei" value="${ea(manT)}" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:22px">
     <div class="fb no" style="font-size:16px;min-height:22px">${esc(manM)}</div>
     <div class="eb"><button data-a="mnx">Отмена</button><button class="sv" data-a="mnk">Проверить</button></div></div>`;}
-  if(lvmOpen)h+=`<div class="wdim" data-a="wx"></div><div class="ws"><div class="wh">Уровень</div><div class="wcols"><div class="wband"></div>
+  if(lvmOpen)h+=`<div class="wdim" data-a="wx"></div><div class="ws"><div class="whr"><button class="ib" data-a="lib">💾</button><div class="wh whw">Уровень</div><span style="width:44px"></span></div><div class="wcols"><div class="wband"></div>
     <div class="wcol" data-w="0"><div class="wp"></div>${CEFR.map((t,i)=>`<div class="wi${i===wSel[0]?" on":""}">${t}</div>`).join("")}<div class="wp"></div></div>
     <div class="wcol" data-w="1"><div class="wp"></div>${DIFF.map((t,i)=>`<div class="wi${i===wSel[1]?" on":""}">${t}</div>`).join("")}<div class="wp"></div></div></div>
     <button class="next" data-a="wok">Готово</button></div>`;
+  if(libOpen)h+=libHTML();
+  if(renOpen)h+=renHTML();
   document.getElementById("app").innerHTML=h;
-  document.documentElement.style.overflow=lvmOpen?"hidden":"";
+  document.documentElement.style.overflow=(lvmOpen||libOpen||renOpen)?"hidden":"";
   if(lvmOpen)document.querySelectorAll(".wcol").forEach(c=>{const it=c.querySelectorAll(".wi")[wSel[+c.dataset.w]];if(it)c.scrollTop=it.offsetTop-(c.clientHeight-it.offsetHeight)/2});
 }
 document.addEventListener("click",e=>{
-  if(lp){lp=false;return}if(Date.now()-lpT<400)return;const t=e.target.closest("[data-a],[data-i]");if(!t)return;
+  if(lp){lp=false;return}if(Date.now()-lpT<400)return;const t=e.target.closest("[data-a],[data-i],[data-lib]");if(!t)return;
+  if(t.dataset.lib!==undefined){openList(t.dataset.lib);return}
   if(t.dataset.i!==undefined){D.cur=+t.dataset.i;pickOpen=false;resetB();sv();rc();render();return}
   const a=t.dataset.a,id=curId();
-  if(a==="mic")mic();else if(a==="tr")tapR();else if(a==="star"&&id!=null)toggleStar(id);else if(a==="sp"&&id!=null)speak(gr(id),isPhrase(id));
-  else if(a==="nx"){rc();render()}
-  else if(a==="hd"&&id!=null){D.hid.push(id);sv();rc();render()}
+  if(a==="mic")mic();else if(a==="tr")tapR();else if(a==="star"&&id!=null)toggleStar(id);else if(a==="sp"&&id!=null)speak(gr(id),isPhrase(id));else if(a==="aud")audPlay();else if(a==="audgo")audGo();else if(a==="audno"){audI=null;render()}else if(a==="audoff"){const x=D.L[audI];if(x)delete audS()[sigFor(x.lv)];audI=null;clearTimeout(audT);sv();render()}else if(a==="aall"){const ks=D.order.filter(k=>D.L[k]&&D.L[k].fx&&vis(D.L[k]).length),all=ks.length&&ks.every(k=>audS()[sigFor(D.L[k].lv)]);ks.forEach(k=>{const g=sigFor(D.L[k].lv);if(all)delete audS()[g];else audS()[g]=1});audI=null;clearTimeout(audT);sv();render();audAuto()}
+  else if(a==="nx"){rc();render();audAuto()}
+  else if(a==="hd"&&id!=null){D.hid.push(id);sv();rc();render();audAuto()}
   else if(a==="ed"&&id!=null){c.edit=true;render();setTimeout(()=>{const i=document.getElementById("ei");if(i){i.focus();i.select()}},0)}
   else if(a==="ec"){c.edit=false;render()}else if(a==="es")saveEd();
   else if(a==="mr")mk();
   else if(a==="tl"){pickOpen=!pickOpen;resetB();addOpen=false;showCW=false;cwI=null;render()}
   else if(a==="pc"){pickOpen=false;resetB();render()}
-  else if(a==="bs")shareBase();
+  else if(a==="bs")shareLib();
+  else if(a==="lib"){lvmOpen=false;libOpen=true;libMv=null;libAct=null;libDel=null;bM="";bShow="";render()}
+  else if(a==="libx"){libOpen=false;libMv=null;libAct=null;libDel=null;bM="";bShow="";render()}
+  else if(a==="bl2"){libOpen=false;pickOpen=true;loadOpen=true;lRes=null;bM="";bShow="";render()}
+  else if(a==="lsv")shareLib();
+  else if(a==="lrn"){const lib=D.libs[libAct];if(lib){renOpen=libAct;renT=lib.name;renM="";libOpen=false;libAct=null;render();setTimeout(()=>{const i=document.getElementById("rn");if(i){i.focus();i.select()}},0)}}
+  else if(a==="ldl"){libDel=libAct;libAct=null;render()}else if(a==="lmv"){libMv=libAct;libAct=null;render()}else if(a==="lmvx"){libMv=null;render()}
+  else if(a==="lnx"){libDel=null;render()}
+  else if(a==="ldy"&&libDel)delList(libDel);
+  else if(a==="rnx"){renOpen=null;libOpen=true;render()}
+  else if(a==="rnk")renCheck();
   else if(a==="bl"){loadOpen=true;lRes=null;bM="";bShow="";render()}
   else if(a==="lc"){resetB();render()}
   else if(a==="lpst")pasteBase();
@@ -7257,11 +7521,11 @@ document.addEventListener("click",e=>{
   else if(a==="bka")bulkAdd();
   else if(a==="abw2"){bulkOpen=false;showCW=true;cwBack="bulk";cwI=null;render()}
   else if(a==="abw"){addOpen=false;showCW=true;cwBack=true;cwI=null;render()}
-  else if(a==="lck"){const r=parseBase(lT,D.lvl);if(r.err){bM=r.err}else{lRes=r;bM=""}render()}
+  else if(a==="lck"){const r=parseLib(lT,"");if(r.err){bM=r.err}else{lRes=r;bM=""}render()}
   else if(a==="lbk"){lRes=null;render()}
-  else if(a==="lap"&&lRes)applyBase(lRes);
+  else if(a==="lap"&&lRes)applyLib(lRes);
   else if(a==="add"){try{if(rec&&live)rec.abort()}catch(e){}try{speechSynthesis.cancel()}catch(e){}addOpen=true;showCW=false;cwI=null;aM="";render();setTimeout(()=>{const i=document.getElementById("ar");if(i)i.focus()},0)}
-  else if(a==="ax"){addOpen=false;aR="";aG="";aM="";render()}
+  else if(a==="ax"){addOpen=false;aR="";aG="";aM="";aAutoR=aAutoG=false;clearTimeout(trT);trSeq++;render()}
   else if(a==="as")addW();
   else if(a==="cwc"){showCW=false;cwI=null;if(cwBack==="bulk")bulkOpen=true;else if(cwBack)addOpen=true;cwBack=false;render()}
   else if(a==="cwx"){cwI=+t.dataset.w;render()}
@@ -7272,7 +7536,7 @@ document.addEventListener("click",e=>{
   else if(a==="hret"&&hI!=null){D.hid=D.hid.filter(x=>x!==hI);hI=null;sv();render()}
   else if(a==="hdel"&&hI!=null){const x=hI;hI=null;delW(x)}
   else if(a==="hno"){hI=null;render()}
-  else if(a==="sh"){if(sh)shuf();else{sh=true;render();clearTimeout(st);st=setTimeout(()=>{sh=false;render()},3000)}}else if(a==="mg")shufNow();
+  else if(a==="sh"){if(sh)shuf();else{sh=true;render();clearTimeout(st);st=setTimeout(()=>{sh=false;render()},3000)}}else if(a==="mg")shufNow();else if(a==="redo"){L().res={};sv();rc();render()}
 });
 document.addEventListener("scroll",e=>{
   const c=e.target;if(!c||!c.classList||!c.classList.contains("wcol"))return;
@@ -7302,7 +7566,10 @@ document.addEventListener("pointermove",e=>{
 });
 function endDrag(ok){
   if(!dg)return;const g=dg;dg=null;
-  if(ok&&g.t!==g.i0){
+  if(ok&&g.t!==g.i0&&g.row.dataset.lk!=null){
+    const ks=g.rows.map(r=>r.dataset.lk),mv=ks.splice(g.i0,1)[0];ks.splice(g.t,0,mv);
+    D.lorder=ks;sv();
+  }else if(ok&&g.t!==g.i0){
     const ks=g.rows.map(r=>+r.dataset.k),mv=ks.splice(g.i0,1)[0];ks.splice(g.t,0,mv);
     const slots=[];D.order.forEach((k,i)=>{if(ks.includes(k))slots.push(i)});
     slots.forEach((pos,n)=>{D.order[pos]=ks[n]});
@@ -7315,18 +7582,19 @@ document.addEventListener("pointercancel",()=>endDrag(false));
 let lx=0,ly=0,lpT=0,mvd=false;
 function lpOpen(b){
   lp=true;lpT=Date.now();
-  if(b.classList.contains("dirt"))dirOpen=true;
+  if(b.classList.contains("libr")){libAct=b.dataset.lib;libDel=null}
+  else if(b.classList.contains("dirt"))dirOpen=true;
   else if(b.classList.contains("lvr"))ordEdit=true;
-  else if(b.classList.contains("les"))delI=+b.dataset.i;
+  else if(b.classList.contains("les")){const x=D.L[+b.dataset.i];if(pickOpen&&x&&x.fx&&D.dir==="gr")audI=+b.dataset.i;else delI=+b.dataset.i}
   else if(b.classList.contains("hp"))hI=+b.dataset.h;
   else if(b.classList.contains("add")){addOpen=false;pickOpen=false;showCW=true;cwBack=false;cwI=null}
   try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}
   render();
 }
 function lpTarget(t){
-  const b=t.closest&&t.closest(".les,.hp,.add,.dirt");if(!b)return null;
-  if(b.classList.contains("lvr")||b.classList.contains("dirt"))return b;
-  if(b.classList.contains("les")){const x=D.L[+b.dataset.i];if(!x||x.fx)return null}
+  const b=t.closest&&t.closest(".les,.hp,.add,.dirt,.libr");if(!b)return null;
+  if(b.classList.contains("lvr")||b.classList.contains("dirt")||b.classList.contains("libr"))return b;
+  if(b.classList.contains("les")){const x=D.L[+b.dataset.i];if(!x||(x.fx&&!(D.dir==="gr"&&pickOpen&&b.closest(".card"))))return null}
   return b;
 }
 document.addEventListener("pointerdown",e=>{
@@ -7344,8 +7612,8 @@ document.addEventListener("contextmenu",e=>{
   e.preventDefault();
   const b=lpTarget(e.target);if(b&&!lp&&!mvd){clearTimeout(lt);lt=null;lpOpen(b)}
 });
-document.addEventListener("keydown",e=>{if(e.key!=="Enter")return;const i=e.target.id;if(i==="ei")saveEd();else if(i==="ar"){const g=document.getElementById("ag");if(g)g.focus()}else if(i==="ag")addW();else if(i==="mi")manCheck()});
-document.addEventListener("input",e=>{if(e.target.id==="ar")aR=e.target.value;else if(e.target.id==="ag")aG=e.target.value;else if(e.target.id==="lt")lT=e.target.value;else if(e.target.id==="bk")bkT=e.target.value;else if(e.target.id==="mi")manT=e.target.value});
+document.addEventListener("keydown",e=>{if(e.key!=="Enter")return;const i=e.target.id;if(i==="ei")saveEd();else if(i==="ar"){const g=document.getElementById("ag");if(g)g.focus()}else if(i==="ag")addW();else if(i==="mi")manCheck();else if(i==="rn")renCheck()});
+document.addEventListener("input",e=>{if(e.target.id==="ar"){aR=e.target.value;autoTr("ar")}else if(e.target.id==="ag"){aG=e.target.value;autoTr("ag")}else if(e.target.id==="lt")lT=e.target.value;else if(e.target.id==="bk")bkT=e.target.value;else if(e.target.id==="mi")manT=e.target.value;else if(e.target.id==="rn")renT=e.target.value});
 try{speechSynthesis.getVoices()}catch(e){}
 render();
 
