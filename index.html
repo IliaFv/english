@@ -16,7 +16,12 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--card:#1e232c;--tx:#eceef2;--mut:#98a0ae;--ac:#6ea3ff;--ok:#4cc27d;--no:#ef7a6c;--bd:#2c3340}}
 :root[data-theme="dark"]{--bg:#14171d;--card:#1e232c;--tx:#eceef2;--mut:#98a0ae;--ac:#6ea3ff;--ok:#4cc27d;--no:#ef7a6c;--bd:#2c3340}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
-body{max-width:520px;margin:0 auto;padding:12px 14px 30px;zoom:.966}
+body{max-width:520px;margin:0 auto;padding:30px 14px 30px;zoom:.966}
+.tt,.lvbtn{top:16.5px}
+.mnu{position:absolute;right:2.2px;top:-28px;height:28px;width:51px;padding:0 10px;background:none;border:none;display:flex;align-items:center;justify-content:space-between;z-index:3}
+.mnu i{display:block;width:7px;height:7px;border-radius:50%;background:var(--tx)}
+.fl{font-size:34px;line-height:1;padding:12px 8px;margin-bottom:8px}
+.ins{margin:0 0 6px;padding-left:20px;text-align:left;font-size:15.5px;line-height:1.38}.ins li{margin-bottom:8px}
 /* в установленном приложении нет адресной строки: опускаем страницу на её высоту, чтобы всё стояло на прежнем уровне */
 @media (display-mode: standalone){
   body{padding-top:calc(12px + 58px + env(safe-area-inset-top,0px))}
@@ -24,14 +29,15 @@ body{max-width:520px;margin:0 auto;padding:12px 14px 30px;zoom:.966}
   /* тонкая линия над названием уровня: на 1 мм выше прежнего верха орнамента */
   .top::before{content:"";position:absolute;left:-14px;right:-14px;top:-59.5px;height:1px;background:var(--bd)}
   /* название уровня выше ещё на 3 мм, значки ✅❌🔀 выше на 2 мм */
-  .tt,.lvbtn{top:-32.6px}
+  .tt,.lvbtn{top:-16.1px}
+  .mnu{top:-49.3px}
   .chips{top:-13px}
 }
 /* слово «Уровни» не подсвечивается при нажатии */
 h3{padding-left:6.5px}
 .dirt{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;outline:none}
 button{font:inherit;color:inherit}
-.top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:25.5px}.top b{line-height:39px}.tr{display:flex;flex-direction:row;align-items:center;gap:6px;margin-left:auto;margin-right:2.7px}
+.top{position:relative;display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:25.5px}.top b{line-height:39px}.tr{display:flex;flex-direction:row;align-items:center;gap:6px;margin-left:auto;margin-right:2.7px}
 .tr:has(.arm) .hint{display:none}
 .hint{color:var(--mut);font-size:14px}
 .rw{transition:transform .15s}.rw.drag{transition:none;position:relative;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.25)}.mnl{flex:none;background:none;border:1px solid var(--bd);border-radius:10px;padding:6px 4px;font-size:13px;line-height:1.15;color:var(--ac);width:min-content;align-self:flex-start;margin-top:12.8px}
@@ -296,11 +302,11 @@ const RAW=`// Английский тренажёр: база слов. Стро
 Стул в комнате | The chair is in the room
 Кровать в комнате | The bed is in the room
 Холодная вода | Cold water
-Свежий хлеб | Good bread
+Свежий хлеб | Fresh bread
 Горячее молоко | Hot milk
 Чай с молоком | Tea with milk
 Горячий кофе | Hot coffee
-Красное яблоко | A good apple
+Красное яблоко | A red apple
 Хорошая еда | Good food
 Сегодня хороший день | Today is a good day
 Спокойной ночи | Good night
@@ -434,7 +440,7 @@ const RAW=`// Английский тренажёр: база слов. Стро
 Тот мужчина — мой брат | That man is my brother
 Положи ключ здесь | Put the key here
 Магазин там | The shop is there
-Я занят сейчас | I am at work now
+Я занят сейчас | I am busy now
 Мы поедим потом | We eat then
 Он всегда приходит вовремя | He always comes on time
 Я никогда не пью кофе вечером | I never drink coffee in the evening
@@ -454,7 +460,7 @@ const RAW=`// Английский тренажёр: база слов. Стро
 Книга на столе | The book is on the table
 Я в школе сейчас | I am at school now
 Мы едем в город | We go to the city
-Это письмо от моего брата | This is from my brother
+Это письмо от моего брата | This is a letter from my brother
 Я пью чай с молоком | I drink tea with milk
 Кофе без молока, пожалуйста | Coffee without milk, please
 Эта книга для тебя | This book is for you
@@ -501,12 +507,12 @@ const RAW=`// Английский тренажёр: база слов. Стро
 Мои ключи в сумке | My keys are in the bag
 Где ключ от квартиры? | Where is the key to the flat?
 Магазин открыт сейчас | The shop is open now
-Наша улица очень тихая | Our street is good
+Наша улица очень тихая | Our street is very quiet
 Я люблю этот город | I love this city
 Дети идут в школу утром | The children go to school in the morning
 У меня новая работа | I have a new job
 Один час и десять минут | One hour and ten minutes
-Подожди пять минут | Give me five minutes
+Подожди пять минут | Wait five minutes
 Открой окно, пожалуйста | Open the window, please
 Закрой дверь, пожалуйста | Close the door, please
 Спроси его имя | Ask his name
@@ -531,7 +537,7 @@ const RAW=`// Английский тренажёр: база слов. Стро
 Завтра мы едем в город на автобусе | Tomorrow we go to the city by bus
 Почему ты не отвечаешь? | Why do you not answer?
 Эта работа занимает два часа | This work takes two hours
-Учитель в классе | She teaches in the school
+Учитель в классе | The teacher is in the class
 Мой брат и моя сестра живут здесь | My brother and my sister live here
 У меня много книг дома | I have many books at home
 Где ты работаешь сейчас? | Where do you work now?
@@ -686,7 +692,7 @@ const RAW=`// Английский тренажёр: база слов. Стро
 Мы покупаем свежую рыбу | We buy good fish
 Курица с рисом на обед | Chicken with rice for lunch
 Я ем два яйца на завтрак | I eat two eggs for breakfast
-Хлеб с сыром и маслом | Bread with cheese
+Хлеб с сыром и маслом | Bread with cheese and butter
 Чай без сахара, пожалуйста | Tea without sugar, please
 Дай мне соль, пожалуйста | Give me the salt, please
 Апельсиновый сок, пожалуйста | Orange juice, please
@@ -712,7 +718,7 @@ const RAW=`// Английский тренажёр: база слов. Стро
 Это очень лёгкий вопрос | This is a very easy question
 Эта книга трудная | This book is difficult
 Какой красивый город! | What a beautiful city!
-Она очень молодой врач | She is a very young person
+Она очень молодой врач | She is a very young doctor
 Я очень устал сегодня | I am very tired today
 Ты голоден? | Are you hungry?
 Я хочу пить, дай воды | I am thirsty, give me water
@@ -867,7 +873,7 @@ const RAW=`// Английский тренажёр: база слов. Стро
 Положи свои вещи в коробку | Put your things in the box
 Большая чёрная коробка | A big black box
 Бутылка холодной воды | A bottle of cold water
-Дай мне лист бумаги и ручку | Give me paper, please
+Дай мне лист бумаги и ручку | Give me a sheet of paper and a pen
 Я пишу письмо бабушке | I write a letter to my grandmother
 Папа читает газету утром | Dad reads a newspaper in the morning
 Это интересный журнал | This is a good magazine
@@ -904,7 +910,7 @@ const RAW=`// Английский тренажёр: база слов. Стро
 Художник создаёт картину | The artist creates a picture
 Этот магазин продаёт свежий хлеб | This shop sells good bread
 Сколько стоит этот билет? | How much does this ticket cost?
-Цена очень высокая | The price is big
+Цена очень высокая | The price is very high
 Официант приносит счёт | The waiter brings the bill
 Это стоит десять долларов | It costs ten dollars
 Билет стоит двадцать евро | The ticket costs twenty euros
@@ -924,7 +930,7 @@ const RAW=`// Английский тренажёр: база слов. Стро
 Он хороший работник | He is a good worker
 Фермер работает в саду | The farmer works in the garden
 Этот художник живёт в Лондоне | This artist lives in London
-Она знаменитый певец | She is a good singer
+Она знаменитый певец | She is a famous singer
 Мой дядя — писатель | My uncle is a writer
 Этот актёр очень молодой | This actor is very young
 Красивая актриса в фильме | A beautiful actress in the film
@@ -1110,8 +1116,8 @@ const RAW=`// Английский тренажёр: база слов. Стро
 Птица летит над водой | The bird flies over the water
 Кот спит под столом | The cat sleeps under the table
 Картина висит над кроватью | The picture is above the bed
-Температура ниже нуля | It is cold below
-Какой твой любимый спорт? | What is your sport?
+Температура ниже нуля | The temperature is below zero
+Какой твой любимый спорт? | What is your favourite sport?
 Это очень интересная игра | This is a good game
 Мальчики играют в футбол | The boys play football
 Мы играем в теннис в воскресенье | We play tennis on Sunday
@@ -1794,7 +1800,6 @@ DVD-диск | DVD
 Определённый артикль | The
 Их | Their
 Им, их | Them
-Там | There
 Эти | These
 Думать | Think
 Третий | Third
@@ -1827,7 +1832,7 @@ DVD-диск | DVD
 Буду (вспом. глагол) | Will
 Побеждать, выигрывать | Win
 Мир | World
-Буду (вспом. глагол) | Would
+Бы (условное наклонение) | Would
 Ещё, уже | Yet
 Себя, сам | Yourself
 Утро | Morning
@@ -2144,8 +2149,7 @@ DVD-диск | DVD
 Блузка | Blouse
 Дуть, дуновение | Blow
 Синий, синева | Blue
-Доска | Boat
-Лодка | Boat (small)
+Доска | Board
 Тело | Body
 Кипятить, кипение | Boil
 Смелый | Bold
@@ -6751,6 +6755,11 @@ DVD-диск | DVD
 Высокий уровень профессионализма сотрудников обеспечивает успех всей компании | The high level of employee skill ensures the success of the whole company
 Новая скоростная магистраль значительно сократила время в пути между двумя городами | The new fast highway greatly reduced travel time between the two cities
 С вершины зелёного холма открывается живописная панорама старинного порта и залива | From the top of the green hill opens a scenic view of the old port and bay`;
+let LANG="en";try{if(localStorage.getItem("trainer-lang")==="el")LANG="el"}catch(e){}
+const GR=LANG==="el";
+const LN=GR?{n:"Греческий",pe:"по-гречески",acc:"греческую",tr:"Греческий тренажёр",ph:"Ελληνικά",bcp:"el-GR",pfx:"el",code:"el"}:{n:"Английский",pe:"по-английски",acc:"английскую",tr:"Английский тренажёр",ph:"English",bcp:"en-US",pfx:"en",code:"en"};
+try{document.title=GR?"Greek IF":"English IF"}catch(e){}
+let menuOpen=false;
 let MY=6,NL=7,NLV=6;   // MY — уровень «Мои слова» активного списка (−1 у общего списка «Мои слова»), NLV — число обычных уровней, NL — уровней вместе с «Мои слова»
 const CH=50;           // слов в одном уровне своего списка
 const LVN=["Уровень 1 · слова","Уровень 1 · фразы","Уровень 2 · слова","Уровень 2 · фразы","Уровень 3 · слова","Уровень 3 · фразы"];
@@ -6782,7 +6791,7 @@ function activate(){
 }
 // делает активным список D.ls: слова, прогресс, скрытые и порядок уровней берутся из него
 function enterList(){
-  AL=D.libs[D.ls]||D.libs.ox;D.ls=AL.id;
+  AL=D.libs[D.ls]||D.libs[FB()];D.ls=AL.id;
   NLV=AL.nlv;MY=AL.kind==="my"?-1:NLV;NL=NLV+(MY>=0?1:0);
   AL.W=AL.W||[];AL.hid=AL.hid||[];AL.S=AL.S||{};AL.order=normOrd(AL.order);
   rebuildP();
@@ -6793,7 +6802,8 @@ function setList(id){
   D.ls=id;enterList();activate();delI=null;rc();sv();
 }
 const defW=()=>parseBase(RAW,{c:0,d:0}).rows.map((x,i)=>({id:i,r:x.r,g:x.g,lv:x.lv,cb:x.cb}));
-const K="trainer-en-4";
+const K=GR?"trainer-el-1":"trainer-en-4";
+const FB=()=>D.libs.ox?"ox":(Object.keys(D.libs)[0]||"my");
 const mkMy=()=>({id:"my",name:"Мои слова",kind:"my",W:[],S:{},hid:[],order:null,nlv:1});
 // данные предыдущей версии (trainer-en-3): всё становится списком «Oxford 3000», свои слова дублируются в общий список «Мои слова»
 const migrate3=o=>{
@@ -6806,15 +6816,16 @@ const migrate3=o=>{
 try{
   const x=JSON.parse(localStorage.getItem(K)||"null");
   if(x&&x.libs)D=x;
-  else{const o=JSON.parse(localStorage.getItem("trainer-en-3")||"null");if(o&&Array.isArray(o.W)&&o.S)D=migrate3(o)}
+  else if(!GR){const o=JSON.parse(localStorage.getItem("trainer-en-3")||"null");if(o&&Array.isArray(o.W)&&o.S)D=migrate3(o)}
 }catch(e){}
+if(!D&&GR)D={libs:{my:mkMy()},lorder:["my"],ls:"my",nid:0,dir:"ru",lvl:{c:0,d:0},lc:0};
 if(!D){const W=defW();D={libs:{ox:{id:"ox",name:"Oxford 3000",kind:"ox",W,S:{},hid:[],order:null,nlv:6},my:mkMy()},lorder:["ox","my"],ls:"ox",nid:W.length,dir:"ru",lvl:{c:0,d:0},lc:0}}
 for(const f of["W","S","hid","order"])Object.defineProperty(D,f,{get(){return AL[f]},set(v){AL[f]=v},enumerable:false,configurable:true});
 D.lorder=(D.lorder||[]).filter(id=>D.libs[id]);Object.keys(D.libs).forEach(id=>{if(!D.lorder.includes(id))D.lorder.push(id)});
 D.nid=Math.max(D.nid||0,...Object.values(D.libs).flatMap(l=>(l.W||[]).map(w=>w.id+1)));D.lc=D.lc||0;
 D.dir=D.dir==="gr"?"gr":"ru";
 if(!D.lvl||!(D.lvl.c>=0&&D.lvl.c<4)||!(D.lvl.d>=0&&D.lvl.d<3))D.lvl={c:0,d:0};
-if(!D.libs[D.ls])D.ls="ox";
+if(!D.libs[D.ls])D.ls=FB();
 enterList();
 activate();
 const sv=()=>{try{if(D.S[key()])D.S[key()].cur=D.cur;localStorage.setItem(K,JSON.stringify(D,function(k,v){return this===D&&k==='L'?undefined:v}))}catch(e){}};
@@ -6835,7 +6846,7 @@ const lvt=l=>{
 const pl=(n,a)=>{const m=n%100,d=n%10;return a[(m>10&&m<15)?2:d===1?0:(d>1&&d<5)?1:2]};
 const nm=x=>{const a=x.n.split(" · "),f=esc(a[0]),head=x.my?'<span style="color:var(--ac)">'+f+'</span>':f;return "<b>"+head+"</b>"+(a.length>1?" · "+esc(a.slice(1).join(" · ")):"")};
 const normRu=s=>String(s).replace(/\([^)]*\)/g," ").toLowerCase().replace(/ё/g,"е").replace(/[^а-яa-z0-9 ]/g," ").replace(/\s+/g," ").trim();
-const norm=s=>String(s).toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+const norm=s=>{let t=String(s).toLowerCase();if(GR)t=t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ς/g,"σ");return t.replace(/[’']/g,"").replace(GR?/[^α-ωa-z0-9 ]/g:/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()};
 function lev(a,b){const m=a.length,n=b.length,d=[];for(let i=0;i<=m;i++)d[i]=[i];for(let j=0;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
 const close=(a,b)=>a&&b&&1-lev(a,b)/Math.max(a.length,b.length)>=0.8;
 function say(t,k){msg=t;mc=k||"";render()}
@@ -6843,13 +6854,13 @@ const isPhrase=id=>{const w=P[id];return !!w&&(isOx()&&w.lv<MY?w.lv%2===1:/\s/.t
 function speak(t,slow){
   if(!("speechSynthesis" in window)){say("Озвучка не поддерживается","no");return}
   try{if(rec&&live)rec.abort()}catch(e){}
-  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=slow?0.55:0.9;
-  const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith("en"));if(v)u.voice=v;speechSynthesis.speak(u);
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=LN.bcp;u.rate=slow?0.55:0.9;
+  const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith(LN.pfx));if(v)u.voice=v;speechSynthesis.speak(u);
 }
 const HOM_G=[["two","to","too"],["four","for","fore"],["one","won"],["write","right","rite"],["sea","see","c"],["eye","i","aye"],["no","know"],["new","knew"],["buy","by","bye","b"],["hear","here"],["hour","our"],["son","sun"],["meat","meet"],["red","read"],["bear","bare"],["flower","flour"],["tail","tale"],["wait","weight"],["wear","where","ware"],["sale","sail"],["steel","steal"],["pair","pear","pare"],["hole","whole"],["night","knight"],["peace","piece"],["plane","plain"],["road","rode","rowed"],["root","route"],["sight","site","cite"],["tea","tee","t"],["mail","male"],["eight","ate"],["be","bee"],["flu","flew"],["great","grate"],["heal","heel"],["mind","mined"],["pain","pane"],["past","passed"],["rain","reign","rein"],["wood","would"],["bread","bred"],["break","brake"],["board","bored"],["cell","sell"],["cent","scent","sent"],["dear","deer"],["die","dye"],["fair","fare"],["groan","grown"],["hair","hare"],["him","hymn"],["key","quay"],["lead","led"],["main","mane"],["or","oar","ore"],["pale","pail"],["poor","pour","pore"],["pray","prey"],["stair","stare"],["straight","strait"],["sweet","suite"],["throne","thrown"],["toe","tow"],["vain","vein","vane"],["waist","waste"],["way","weigh"],["weak","week"],["yolk","yoke"],["bean","been"],["blue","blew"],["chilli","chili","chilly"],["colour","color"],["mom","mum","mama"],["tv","television"],["ok","okay"],["theatre","theater"],["grey","gray"],["tyre","tire"],["centre","center"],["jewellery","jewelry"],["programme","program"],["favourite","favorite"],["whale","wale"],["wine","whine"],["witch","which"],["knot","not"],["knows","nose","noes"],["knead","need"],["lessen","lesson"],["current","currant"],["scene","seen"],["tied","tide"],["fur","fir"],["ball","bawl"],["bold","bowled"],["cereal","serial"],["draft","draught"],["flea","flee"],["foul","fowl"],["gait","gate"],["genes","jeans"],["guessed","guest"],["higher","hire"],["idle","idol"],["jam","jamb"],["lone","loan"],["maid","made"],["medal","meddle"],["moose","mousse"],["pause","paws","pores"],["rap","wrap"],["ring","wring"],["sauce","source"],["soar","sore"],["sole","soul"],["some","sum"],["stake","steak"],["tide","tied"],["war","wore"],["yew","you","ewe"]];
 const HOM=(()=>{const m=Object.create(null);HOM_G.forEach(g=>g.forEach(w=>{if(!(w in m))m[w]=g[0]}));return m})();
 const NUMW=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen","twenty"];
-const canonE=s=>s.split(" ").filter(Boolean).map(w=>/^\d+$/.test(w)&&+w<=20?NUMW[+w]:w).map(w=>HOM[w]||w);
+const canonE=s=>GR?s.split(" ").filter(Boolean):s.split(" ").filter(Boolean).map(w=>/^\d+$/.test(w)&&+w<=20?NUMW[+w]:w).map(w=>HOM[w]||w);
 // проверка сказанного: омофоны, цифры, лишний артикль, «bread please», отличие в одну букву
 function heardOk(x,t,rev){
   const H=rev?normRu(x):norm(x);
@@ -6902,10 +6913,10 @@ function mic(){
     if(prac){say(ok?"Верно!":"Не то («"+(heard||"…")+"»). Можно ещё раз.",ok?"ok":"no");return}
     c.att++;
     if(ok){L().res[id]="g";c.done=true;c.show=true;sv();say("Верно! ✅","ok")}
-    else{const h="Не то («"+(heard||"…")+"»). ";say(c.att<3?h.trim():h+(rev?"Не вышло. Нажми на английскую фразу — увидишь перевод.":"Не вышло. Нажми на русскую фразу — увидишь перевод."),"no")}
+    else{const h="Не то («"+(heard||"…")+"»). ";say(c.att<3?h.trim():audioOn()?"Попытки закончились. Нажми на кнопку \"не знаю\" - увидишь перевод.":h+(rev?"Не вышло. Нажми на "+LN.acc+" фразу — увидишь перевод.":"Не вышло. Нажми на русскую фразу — увидишь перевод."),"no")}
   };
-  rec=r;r.lang=rev?"ru-RU":"en-US";r.continuous=false;r.interimResults=true;r.maxAlternatives=8;
-  r.onstart=()=>{if(!fin)say(rev?"Говори по-русски":"Говори по-английски","")};
+  rec=r;r.lang=rev?"ru-RU":LN.bcp;r.continuous=false;r.interimResults=true;r.maxAlternatives=8;
+  r.onstart=()=>{if(!fin)say(rev?"Говори по-русски":"Говори "+LN.pe,"")};
   r.onresult=e=>{
     if(fin)return;
     const alts=[];for(let k=0;k<e.results.length;k++)for(let i=0;i<e.results[k].length;i++)alts.push(e.results[k][i].transcript);
@@ -6948,7 +6959,7 @@ function audPlay(){
   const id=curId();if(id==null||c.show)return;
   if(!c.done&&c.att>=3)return;
   c.att++;
-  if(c.att>=3)say("Попытки закончились. Нажми на надпись — увидишь перевод.","no");else say("","");
+  if(c.att>=3)say("Попытки закончились. Нажми на кнопку \"не знаю\" - увидишь перевод.","no");else say("","");
   speak(gr(id),isPhrase(id));
 }
 function audGo(){
@@ -7008,8 +7019,9 @@ function dropWord(id){
   if(w.p!=null&&D.libs[w.pl])libDrop(D.libs[w.pl],w.p);
 }
 // слово в общий список «Мои слова»: уровни по 50 слов, новый уровень создаётся, когда прежний заполнен
+function ensureMy(){if(!D.libs.my){D.libs.my=mkMy();D.lorder.push("my")}return D.libs.my}
 function aggAddW(r,g,pairId,pairLib){
-  const lib=D.libs.my,id=D.nid++,lv=Math.floor(lib.W.length/CH),w={id,r,g,lv};
+  const lib=ensureMy(),id=D.nid++,lv=Math.floor(lib.W.length/CH),w={id,r,g,lv};
   if(pairId!=null){w.p=pairId;w.pl=pairLib}
   lib.W.push(w);
   if(lv>=lib.nlv)lib.nlv=lv+1;
@@ -7021,6 +7033,7 @@ function aggAddW(r,g,pairId,pairLib){
   return id;
 }
 function addMyWord(r,g){
+  ensureMy();
   if(AL.kind==="my")return aggAddW(r,g,null,null);
   const id=D.nid++,w={id,r,g,lv:MY};D.W.push(w);P[id]=w;
   sets().forEach(S=>{const f=S.find(x=>x.fx&&x.lv===MY);if(f)f.ids.push(id)});
@@ -7105,7 +7118,7 @@ function autoTr(src){
   if(!q){if(otherAuto)setOther(fromRu,"",false);return}
   if(otherVal&&!otherAuto)return;
   trT=setTimeout(async()=>{
-    const t=await trFetch(q,fromRu?"ru":"en",fromRu?"en":"ru");
+    const t=await trFetch(q,fromRu?"ru":LN.code,fromRu?LN.code:"ru");
     if(my!==trSeq||!addOpen||!t)return;
     if((fromRu?aR:aG).trim()!==q)return;
     const o=(fromRu?aG:aR).trim(),oa=fromRu?aAutoG:aAutoR;
@@ -7116,6 +7129,8 @@ function autoTr(src){
 function addW(){
   const r=aR.trim(),g=aG.trim();
   if(!r||!g){aM="Заполни оба поля";render();return}
+  const k=(r+"|"+g).toLowerCase();
+  if(D.W.some(w=>(w.r+"|"+w.g).toLowerCase()===k)){aM="Это слово уже есть в этом списке";render();return}
   addMyWord(r,g);
   aR="";aG="";aAutoR=aAutoG=false;clearTimeout(trT);trSeq++;aM="Добавлено ✅";sv();render();
   setTimeout(()=>{const i=document.getElementById("ar");if(i)i.focus()},0);
@@ -7124,11 +7139,11 @@ function delW(id){
   dropWord(id);
   cwI=null;sv();rc();render();
 }
-const resetB=()=>{audI=null;dirOpen=false;ordEdit=false;loadOpen=false;lRes=null;lT="";bM="";bShow="";clearTimeout(bT)};
+const resetB=()=>{menuOpen=false;audI=null;dirOpen=false;ordEdit=false;loadOpen=false;lRes=null;lT="";bM="";bShow="";clearTimeout(bT)};
 const OXN=6;   // у Oxford всегда 6 уровней
 // Библиотека целиком одним файлом: «@ Название списка», внутри строки «по-русски | по-английски»
 function libText(only){
-  const o=["// Английский тренажёр: библиотека. Строка: по-русски | по-английски. Скрытое слово: в конце | скрыто",
+  const o=["// "+LN.tr+": библиотека. Строка: по-русски | "+LN.pe+". Скрытое слово: в конце | скрыто",
            "// Каждый список начинается со строки «@ Название». У Oxford 3000 уровни: «# A1 Базовый — Уровень 1 (слова)». Свои слова списка — после строки «# Мои слова»."];
   (only&&D.libs[only]?[only]:D.lorder).forEach(id=>{
     const lib=D.libs[id],hid=new Set(lib.hid||[]),ln=w=>w.r+" | "+w.g+(hid.has(w.id)?" | скрыто":"");
@@ -7167,7 +7182,7 @@ function parseBase(t,def,off){
     if(low==="слова"||low==="фразы"){if(!cur||cur.my||cur.old)return bad(i,"строка «"+s+"» стоит не под заголовком уровня");cur.kind=low;continue}
     if(!cur)return bad(i,"слово стоит до заголовка (например, # A1 Базовый — Уровень 1 (слова))");
     const p=s.split("|").map(x=>x.trim());
-    if(p.length<2||p.length>3||!p[0]||!p[1]||(p.length===3&&p[2].toLowerCase()!=="скрыто"))return bad(i,"ожидается «по-русски | по-английски»");
+    if(p.length<2||p.length>3||!p[0]||!p[1]||(p.length===3&&p[2].toLowerCase()!=="скрыто"))return bad(i,"ожидается «по-русски | "+LN.pe+"»");
     let lv;
     if(cur.my)lv=OXN;
     else if(cur.kind)lv=(cur.num-1)*2+(cur.kind==="фразы"?1:0);
@@ -7186,7 +7201,7 @@ function parseUser(lines,off){
     if(s[0]==="#"){isMy=/^#\s*мои слова/.test(low);continue}
     if(low==="слова"||low==="фразы")continue;
     const p=s.split("|").map(x=>x.trim());
-    if(p.length<2||p.length>3||!p[0]||!p[1]||(p.length===3&&p[2].toLowerCase()!=="скрыто"))return{err:"Строка "+(i+1+off)+": ожидается «по-русски | по-английски»"};
+    if(p.length<2||p.length>3||!p[0]||!p[1]||(p.length===3&&p[2].toLowerCase()!=="скрыто"))return{err:"Строка "+(i+1+off)+": ожидается «по-русски | "+LN.pe+"»"};
     (isMy?my:rows).push({r:p[0],g:p[1],h:p.length===3});
   }
   return{rows,my};
@@ -7219,13 +7234,13 @@ function parseLib(t,fname){
       out.push({kind:"user",name:sec.name,rows:r.rows,my:r.my});n+=r.rows.length+r.my.length;
     }
   }
-  if(!n)return{err:"В файле нет слов. Это точно копия из тренажёра или список «по-русски | по-английски»?"};
+  if(!n)return{err:"В файле нет слов. Это точно копия из тренажёра или список «по-русски | "+LN.pe+"»?"};
   return{secs:out,n};
 }
 function withList(id,fn){
   if(D.S[key()])D.S[key()].cur=D.cur;
   const keep=D.ls;D.ls=id;enterList();
-  try{fn()}finally{D.ls=D.libs[keep]?keep:"ox";enterList();activate()}
+  try{fn()}finally{D.ls=D.libs[keep]?keep:FB();enterList();activate()}
 }
 // недостающие свои слова (без повторов) в активный список; скрытые остаются скрытыми
 function addMyRows(rows){
@@ -7275,6 +7290,7 @@ function applyLib(res){
     if(sec.kind==="ox"){
       withList("ox",()=>{if(sec.rows.length)applyOx(sec.rows);if(sec.my.length)addMyRows(sec.my)});words+=sec.rows.length+sec.my.length;lists++;
     }else if(sec.kind==="my"){
+      ensureMy();
       const seen=new Set(D.libs.my.W.map(w=>(w.r+"|"+w.g).toLowerCase()));
       sec.rows.forEach(x=>{const k=(x.r+"|"+x.g).toLowerCase();if(seen.has(k))return;seen.add(k);const id=aggAddW(x.r,x.g,null,null);if(x.h)D.libs.my.hid.push(id)});
       words+=sec.rows.length;lists++;
@@ -7284,7 +7300,7 @@ function applyLib(res){
       words+=sec.rows.length+sec.my.length;lists++;
     }
   }
-  D.ls=D.libs[keep]?keep:"ox";enterList();activate();
+  D.ls=D.libs[keep]?keep:FB();enterList();activate();
   resetB();pickOpen=false;libOpen=false;showCW=false;addOpen=false;showH=false;hI=null;delI=null;sv();rc();
   msg="Библиотека загружена ✅ · списков: "+lists+" · слов: "+words;mc="ok";render();
 }
@@ -7296,7 +7312,7 @@ function libSummary(res){
   }).join("<br>");
 }
 async function shareLib(){
-  const lib=D.libs[D.ls]||D.libs.ox,t=libText(lib.id),n=lib.W.length;
+  const lib=D.libs[D.ls]||D.libs[FB()],t=libText(lib.id),n=lib.W.length;
   const name=(lib.name.replace(/[\\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()||"list")+".txt";
   clearTimeout(bT);
   if(navigator.share){
@@ -7324,10 +7340,10 @@ async function shareLib(){
 function libHTML(){
   const rows=D.lorder.map(id=>{
     const lib=D.libs[id],user=lib.kind==="user";
-    if(libMv)return `<div class="les rw${id===libMv?" on":""}" data-lk="${id}" style="cursor:default"><span><b${lib.kind!=="user"?' style="color:var(--ac)"':""}>${esc(lib.name)}</b></span><span style="display:flex;align-items:center;gap:10px"><span class="cnt">${lib.W.length}</span>${id===libMv?'<span class="hnd">≡</span>':""}</span></div>`;
-    let h=`<button class="les lib-r${id===D.ls?" on":""}${user?" libr":""}" data-lib="${id}"><span><b${lib.kind!=="user"?' style="color:var(--ac)"':""}>${esc(lib.name)}</b></span><span class="cnt">${lib.W.length}</span></button>`;
-    if(libAct===id)h+=`<div class="dl"><span>«${esc(lib.name)}»</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="no" data-a="lmv">Переместить</button> <button class="no" data-a="lrn">Переименовать</button> <button class="yes" data-a="ldl">Удалить</button></span></div>`;
-    if(libDel===id)h+=`<div class="dl"><span>Удалить «${esc(lib.name)}» и все её слова?</span><span><button class="no" data-a="lnx">Нет</button> <button class="yes" data-a="ldy">Удалить</button></span></div>`;
+    if(libMv)return `<div class="les rw${id===libMv?" on":""}" data-lk="${id}" style="cursor:default"><span><b${lib.kind!=="user"||/^\s*мои слова\s*$/i.test(lib.name)?' style="color:var(--ac)"':""}>${esc(lib.name)}</b></span><span style="display:flex;align-items:center;gap:10px"><span class="cnt">${lib.W.length}</span>${id===libMv?'<span class="hnd">≡</span>':""}</span></div>`;
+    let h=`<button class="les lib-r${id===D.ls?" on":""}${user||lib.kind==="my"?" libr":""}" data-lib="${id}"><span><b${lib.kind!=="user"||/^\s*мои слова\s*$/i.test(lib.name)?' style="color:var(--ac)"':""}>${esc(lib.name)}</b></span><span class="cnt">${lib.W.length}</span></button>`;
+    if(libAct===id)h+=`<div class="dl"><span>«${esc(lib.name)}»</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="no" data-a="lmv">Переместить</button> ${lib.kind==="user"?'<button class="no" data-a="lrn">Переименовать</button> ':""}<button class="yes" data-a="ldl">Удалить</button></span></div>`;
+    if(libDel===id)h+=`<div class="dl"><span>${lib.kind==="my"?"Удалить «"+esc(lib.name)+"»? Слова со звёздочкой и «база моих слов» в других списках тоже исчезнут.":"Удалить «"+esc(lib.name)+"» и все её слова?"}</span><span><button class="no" data-a="lnx">Нет</button> <button class="yes" data-a="ldy">Удалить</button></span></div>`;
     return h;
   }).join("");
   return `<div class="wdim" data-a="libx"></div><div class="ws" style="max-height:84vh;overflow-y:auto"><div class="whr"><button class="ib" data-a="bl2">Загрузить</button><div class="wh whw" style="font-size:22px">Библиотека</div><button class="ib" data-a="lsv">Сохранить</button></div>
@@ -7350,14 +7366,17 @@ function renCheck(){
   const lib=D.libs[renOpen];if(!lib){renOpen=null;render();return}
   const i=document.getElementById("rn"),v=(i?i.value:renT).trim();renT=v;
   if(!v){renM="Впиши название";render();return}
-  if(Object.values(D.libs).some(l=>l.id!==lib.id&&l.name.toLowerCase()===v.toLowerCase())||/^(oxford 3000|оксфорд 3000|мои слова)$/i.test(v)){renM="Такое название уже есть";render();return}
+  if(Object.values(D.libs).some(l=>l.id!==lib.id&&l.name.toLowerCase()===v.toLowerCase())||/^(oxford 3000|оксфорд 3000)$/i.test(v)){renM="Такое название уже есть";render();return}
   lib.name=v;renOpen=null;renM="";libOpen=true;sv();render();
 }
 function delList(id){
-  const lib=D.libs[id];if(!lib||lib.kind!=="user")return;
-  lib.W.filter(w=>w.pl==="my").forEach(w=>{const m=D.libs.my.W.find(x=>x.id===w.p);if(m){delete m.p;delete m.pl}});
+  const lib=D.libs[id];if(!lib||lib.kind==="ox")return;
+  if(lib.kind==="my"){
+    // «Мои слова» удаляются вместе с «базой моих слов» во всех списках
+    Object.values(D.libs).forEach(o=>{if(o!==lib)o.W.filter(w=>w.pl==="my").forEach(w=>libDrop(o,w.id))});
+  }else if(D.libs.my)lib.W.filter(w=>w.pl==="my").forEach(w=>{const m=D.libs.my.W.find(x=>x.id===w.p);if(m){delete m.p;delete m.pl}});
   delete D.libs[id];D.lorder=D.lorder.filter(x=>x!==id);
-  if(D.ls===id){D.ls="ox";enterList();activate();rc()}
+  if(D.ls===id){D.ls=FB();enterList();activate();rc()}else if(lib.kind==="my")rc();
   libDel=null;libAct=null;sv();render();
 }
 function pickFile(){
@@ -7386,7 +7405,7 @@ function bulkAdd(){
   bkT=bad.join("\n");
   const parts=[];
   if(add)parts.push("Добавлено слов: "+add+" ✅");
-  if(dup)parts.push("Уже были: "+dup);
+  if(dup)parts.push("Уже есть в этом списке: "+dup);
   if(bad.length)parts.push("Не понял строк: "+bad.length+" (оставил их в поле)");
   bkM=parts.join(". ")||"Поле пустое";bkOk=add>0&&!bad.length;
   if(add)sv();
@@ -7402,18 +7421,25 @@ function render(){
   const l=L(),n=cnt(l),id=curId(),tot=vis(l).length,mw=AL.kind==="my"?D.W.slice():D.W.filter(w=>w.lv===MY);
   const aon=audioOn();
   const bar=(pen,hide,sid,nb)=>`<div class="bar"><div class="lg">${starBtn(sid,pen)}<button class="ib" data-a="ed"${pen?"":' style="visibility:hidden"'}>✏️</button><button class="ib add" data-a="add"${pen?"":' style="visibility:hidden"'}>+</button>${nb?"":`<button class="ib" data-a="bulk"${pen?"":' style="visibility:hidden"'}>📋</button>`}</div>${hide?'<button class="ib" data-a="hd">Скрыть</button>':"<span></span>"}</div>`;
-  let h=`<div class="top"><button class="tt" data-a="tl">${lvt(l)}</button>${isOx()?`<button class="lvbtn" data-a="lvm">${CEFR[D.lvl.c]}<span class="lvd">${DIFF[D.lvl.d]}</span></button>`:`<button class="lvbtn lvname" data-a="lib">${esc(AL.name)}</button>`}</div>
+  let h=`<div class="top"><button class="mnu" data-a="menu" aria-label="Меню"><i></i><i></i><i></i></button><button class="tt" data-a="tl">${lvt(l)}</button>${isOx()?`<button class="lvbtn" data-a="lvm">${CEFR[D.lvl.c]}<span class="lvd">${DIFF[D.lvl.d]}</span></button>`:`<button class="lvbtn lvname" data-a="lib">${esc(AL.name)}</button>`}</div>
   <div class="chips"><button class="chip g" data-a="mg">✅ ${n.g}</button><button class="chip r" data-a="mr">❌ ${n.r}</button><span class="tr"><span class="hint">${n.g+n.r} из ${tot}</span><button class="chip sf ${sh?"arm":"shb"}" data-a="sh">${sh?"Сбросить всё?":"🔀"}</button></span></div>`;
-  if(bulkOpen){
+  if(menuOpen==="i"){
+    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Инструкция</div><ol class="ins"><li>Нажми на 🎤 и скажи перевод вслух: на каждое слово даётся 3 попытки. Если не знаешь — нажми на слово: откроется перевод, а слово попадёт в ошибки.</li><li>Нажми на ❌ — создастся новый урок из ошибок.</li><li>Кнопка 🔀 — сброс всех уроков (и перемешивает слова на этом уровне).</li><li>Долгое нажатие на слово «Уровни» в подменю «Уровни» меняет направление перевода.</li><li>В «Библиотеке» кнопка «Сохранить» сохраняет текущий список в выбранное место, а кнопка «Загрузить» загружает выбранный файл. Файл должен быть в формате txt: русское слово | перевод, одна пара на одной строке.</li><li>В «Библиотеке» долгим нажатием на список его можно удалить или переместить выше или ниже. Кнопка «Библиотека» находится в подменю «Уровни», а в списке Oxford — слева вверху в виде кнопки 💾.</li><li>Кнопка «+» — добавить слово (оно попадёт в «Мои слова»).</li><li>Кнопка 📋 — добавить слова списком (они попадут в «Мои слова»).</li><li>Кнопка ✏️ — исправить перевод.</li><li>Кнопка ${starSvg(false)} — слово попадает в список «Мои слова».</li><li>Кнопка «Скрыть» — слово попадает в список скрытых (под уроками). Долгим нажатием на слово в этом списке его можно вернуть или удалить окончательно.</li></ol><button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="mback">Назад</button></div>`;
+  }else if(menuOpen){
+    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Меню</div>
+    <p class="hint" style="pointer-events:none;margin:0 0 8px">Язык изучения</p>
+    <div style="display:flex;gap:10px"><button class="les fl${GR?"":" on"}" data-a="lgen" style="flex:1;justify-content:center" aria-label="English">🇬🇧</button><button class="les fl${GR?" on":""}" data-a="lgel" style="flex:1;justify-content:center" aria-label="Ελληνικά">🇬🇷</button></div>
+    <button class="les" data-a="minst"><span><b>Инструкция</b></span><span>›</span></button><button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="mnuc">Закрыть</button></div>`;
+  }else if(bulkOpen){
     h+=`<div class="card ad"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0 6px"><div class="ru" style="cursor:default;font-size:22px;padding:0;text-align:left">Добавить списком</div><button class="ib" data-a="abw2" style="font-size:14px;padding:8px 10px;color:var(--ac);border-color:var(--ac);white-space:nowrap;flex:none">База моих слов</button></div>
-    <p class="hint" style="pointer-events:none">Вставь список слов вида «по-русски | по-английски», по одной на слово.</p>
+    <p class="hint" style="pointer-events:none">Вставь список слов вида «по-русски | ${LN.pe}», по одной на слово.</p>
     <textarea id="bk" class="ei" rows="8" placeholder="Чайник | Kettle&#10;Вилка | Fork" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:15px;text-align:left;font-family:inherit">${esc(bkT)}</textarea>
     <div class="fb ${bkOk?"ok":"no"}" style="font-size:16px">${esc(bkM)}</div>
     <div class="eb"><button data-a="bkx">Закрыть</button><button class="sv" data-a="bka">Добавить</button></div></div>`;
   }else if(addOpen){
     h+=`<div class="card ad"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0 10px"><div class="ru" style="cursor:default;font-size:22px;padding:0;text-align:left">Новое слово</div><button class="ib" data-a="abw" style="font-size:14px;padding:8px 10px;color:var(--ac);border-color:var(--ac);white-space:nowrap;flex:none">База моих слов</button></div>
     <input id="ar" class="ei" lang="ru" placeholder="По-русски" value="${ea(aR)}" autocomplete="off" spellcheck="false">
-    <input id="ag" class="ei" lang="en" placeholder="English" value="${ea(aG)}" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input id="ag" class="ei" lang="${LN.code}" placeholder="${LN.ph}" value="${ea(aG)}" autocomplete="off" autocapitalize="off" spellcheck="false">
     <div class="fb ${aM==="Добавлено ✅"?"ok":"no"}" style="font-size:18px">${esc(aM)}</div>
     <div class="eb"><button data-a="ax">Закрыть</button><button class="sv" data-a="as">Добавить</button></div></div>`;
   }else if(showCW){
@@ -7422,8 +7448,8 @@ function render(){
     `<button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="cwc">Закрыть</button></div>`;
   }else if(pickOpen&&dirOpen){
     h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Порядок перевода</div>
-    <button class="les${D.dir==="ru"?" on":""}" data-a="dirr"><span><b>Русский → Английский</b></span><span>${D.dir==="ru"?"✓":""}</span></button>
-    <button class="les${D.dir==="gr"?" on":""}" data-a="dirg"><span><b>Английский → Русский</b></span><span>${D.dir==="gr"?"✓":""}</span></button>
+    <button class="les${D.dir==="ru"?" on":""}" data-a="dirr"><span><b>Русский → ${LN.n}</b></span><span>${D.dir==="ru"?"✓":""}</span></button>
+    <button class="les${D.dir==="gr"?" on":""}" data-a="dirg"><span><b>${LN.n} → Русский</b></span><span>${D.dir==="gr"?"✓":""}</span></button>
     <button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="dirx">Закрыть</button></div>`;
   }else if(pickOpen&&loadOpen&&lRes){
     h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Загрузить в библиотеку?</div>
@@ -7432,13 +7458,13 @@ function render(){
     <div class="eb"><button data-a="lbk">Назад</button><button class="sv" data-a="lap">Загрузить</button></div></div>`;
   }else if(pickOpen&&loadOpen){
     h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Загрузить в библиотеку</div>
-    <p class="hint" style="pointer-events:none">Выбери файл с библиотекой или обычный список «по-русски | по-английски» (он станет новым списком), либо вставь текст в поле ниже.</p>
+    <p class="hint" style="pointer-events:none">Выбери файл с библиотекой или обычный список «по-русски | ${LN.pe}» (он станет новым списком), либо вставь текст в поле ниже.</p>
     <button class="next" data-a="lfile" style="margin-bottom:10px">Выбрать файл</button>
     <textarea id="lt" class="ei" rows="9" placeholder="# Уровень 1&#10;Хлеб | Bread" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:15px;text-align:left;font-family:inherit">${esc(lT)}</textarea>
     <div class="fb no" style="font-size:16px">${esc(bM)}</div>
     <div class="eb"><button data-a="lc">Отмена</button><button data-a="lpst">Вставить</button><button class="sv" data-a="lck">Проверить</button></div></div>`;
   }else if(pickOpen){
-    h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0">${D.dir==="gr"?`<button class="ib" data-a="aall" style="font-size:18px;${D.order.some(k=>D.L[k]&&D.L[k].fx&&vis(D.L[k]).length)&&D.order.every(k=>!(D.L[k]&&D.L[k].fx&&vis(D.L[k]).length)||audMark(D.L[k]))?"border-color:var(--ac)":""}">📢</button>`:`<button class="ib" data-a="bl">Загрузить</button>`}<div class="ru dirt" style="cursor:default;font-size:22px;padding:0">Уровни</div><button class="ib" data-a="lib">Библиотека</button></div>${bM?`<div class="fb ${/^(Скопировано|Готово)/.test(bM)?"ok":"no"}" style="font-size:16px">${esc(bM)}</div>`:""}${bShow?`<textarea readonly class="ei" rows="8" style="font-size:14px;text-align:left;margin-bottom:8px">${esc(bShow)}</textarea>`:""}`+
+    h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0"><div style="flex:1;display:flex">${D.dir==="gr"?`<button class="ib" data-a="aall" style="font-size:18px;${D.order.some(k=>D.L[k]&&D.L[k].fx&&vis(D.L[k]).length)&&D.order.every(k=>!(D.L[k]&&D.L[k].fx&&vis(D.L[k]).length)||audMark(D.L[k]))?"border-color:var(--ac)":""}">📢</button>`:""}</div><div class="ru dirt" style="cursor:default;font-size:22px;padding:0">Уровни</div><div style="flex:1;display:flex;justify-content:flex-end"><button class="ib" data-a="lib">Библиотека</button></div></div>${bM?`<div class="fb ${/^(Скопировано|Готово)/.test(bM)?"ok":"no"}" style="font-size:16px">${esc(bM)}</div>`:""}${bShow?`<textarea readonly class="ei" rows="8" style="font-size:14px;text-align:left;margin-bottom:8px">${esc(bShow)}</textarea>`:""}`+
     (D.L.some(x=>x.fx&&vis(x).length)?"":'<p class="hint" style="pointer-events:none">Пока нет слов.</p>')+D.order.map(k=>{const x=D.L[k];if(!x||!x.fx||!vis(x).length)return"";
       if(ordEdit)return `<div class="les rw${k===MY?" on":""}" data-k="${k}" style="cursor:default"><span>${lvh(k)}</span><span style="display:flex;align-items:center;gap:10px"><span class="mini">${vis(x).length}</span>${k===MY?'<span class="hnd">≡</span>':""}</span></div>`;
       if(k===audI)return `<div class="dl" style="background:var(--card);color:var(--tx);border:1px solid var(--ac)"><span>${lvh(x.lv)}</span><span>${audMark(x)?'<button class="ok" data-a="audoff">📢 Выключить</button>':'<button class="ok" data-a="audgo">📢</button>'} <button class="no" data-a="audno" style="border:1px solid var(--bd);color:var(--tx)">Отменить</button></span></div>`;
@@ -7464,7 +7490,7 @@ function render(){
   }
   if(manOpen&&curId()!=null){const mid=curId(),rv=D.dir==="gr";
     h+=`<div class="wdim" data-a="mnx"></div><div class="ws" style="top:12%;transform:none"><div class="wh">${esc(rv?gr(mid):P[mid].r)}</div>
-    <p class="hint" style="pointer-events:none;text-align:center;margin:0 0 8px">${rv?"Впиши перевод по-русски":"Впиши перевод по-английски"} · попытка ${Math.min(c.att+1,3)} из 3</p>
+    <p class="hint" style="pointer-events:none;text-align:center;margin:0 0 8px">${rv?"Впиши перевод по-русски":"Впиши перевод "+LN.pe} · попытка ${Math.min(c.att+1,3)} из 3</p>
     <input id="mi" class="ei" value="${ea(manT)}" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:22px">
     <div class="fb no" style="font-size:16px;min-height:22px">${esc(manM)}</div>
     <div class="eb"><button data-a="mnx">Отмена</button><button class="sv" data-a="mnk">Проверить</button></div></div>`;}
@@ -7484,6 +7510,11 @@ document.addEventListener("click",e=>{
   if(t.dataset.i!==undefined){D.cur=+t.dataset.i;pickOpen=false;resetB();sv();rc();render();return}
   const a=t.dataset.a,id=curId();
   if(a==="mic")mic();else if(a==="tr")tapR();else if(a==="star"&&id!=null)toggleStar(id);else if(a==="sp"&&id!=null)speak(gr(id),isPhrase(id));else if(a==="aud")audPlay();else if(a==="audgo")audGo();else if(a==="audno"){audI=null;render()}else if(a==="audoff"){const x=D.L[audI];if(x)delete audS()[sigFor(x.lv)];audI=null;clearTimeout(audT);sv();render()}else if(a==="aall"){const ks=D.order.filter(k=>D.L[k]&&D.L[k].fx&&vis(D.L[k]).length),all=ks.length&&ks.every(k=>audS()[sigFor(D.L[k].lv)]);ks.forEach(k=>{const g=sigFor(D.L[k].lv);if(all)delete audS()[g];else audS()[g]=1});audI=null;clearTimeout(audT);sv();render();audAuto()}
+  else if(a==="menu"){menuOpen=menuOpen?false:true;render()}
+  else if(a==="mnuc"){menuOpen=false;render()}
+  else if(a==="minst"){menuOpen="i";render()}
+  else if(a==="mback"){menuOpen=true;render()}
+  else if(a==="lgen"||a==="lgel"){const v=a==="lgel"?"el":"en";menuOpen=false;if((v==="el")===GR){render();return}try{sv();localStorage.setItem("trainer-lang",v)}catch(e){}location.reload()}
   else if(a==="nx"){rc();render();audAuto()}
   else if(a==="hd"&&id!=null){D.hid.push(id);sv();rc();render();audAuto()}
   else if(a==="ed"&&id!=null){c.edit=true;render();setTimeout(()=>{const i=document.getElementById("ei");if(i){i.focus();i.select()}},0)}
