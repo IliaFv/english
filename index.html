@@ -29,7 +29,7 @@ body.gk .gkb{display:flex;align-items:center;position:absolute;left:-14px;right:
 .gkb .gl{-webkit-mask-position:right center;mask-position:right center;margin-right:5.6px}
 .gkb .gr{-webkit-mask-position:left center;mask-position:left center;margin-left:5.2px}
 .gkb .gm{width:23.4px;height:21.7px;background:var(--tx);-webkit-mask-image:var(--gm);mask-image:var(--gm);-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%}
-.fl .fi{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:38.8px;line-height:1;pointer-events:none}
+.fl .fi{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:33px;line-height:1;pointer-events:none}
 .rmd{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:496px;margin:0 auto;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 18px rgba(0,0,0,.16);font-size:14px;z-index:20}.rmd span{flex:1}.rmd button{border:1px solid var(--bd);background:none;border-radius:8px;padding:6px 10px;font-size:14px;color:var(--tx)}.rmd button.go{background:var(--ok);border-color:var(--ok);color:#fff}
 .ins{margin:0 0 6px;padding-left:22px;text-align:left;font-size:17px;line-height:1.38}.ins li{margin-bottom:8px}
 /* в установленном приложении нет адресной строки: опускаем страницу на её высоту, чтобы всё стояло на прежнем уровне */
@@ -7179,6 +7179,7 @@ function libText(only){
   return o.join("\n");
 }
 // Oxford: def — сочетание из колеса (A1–B2 и сложность), к нему относятся заголовки без указания сочетания; off — смещение номера строки
+function orient(p){return p.length>=2&&!/[А-Яа-яЁё]/.test(p[0])&&/[А-Яа-яЁё]/.test(p[1])?[p[1],p[0]].concat(p.slice(2)):p}
 function parseBase(t,def,off){
   off=off||0;const rows=[];let cur=null,n=0;
   const lines=String(t).replace(/\r/g,"").split("\n"),DD=["базовый","средний","продвинутый"];
@@ -7197,8 +7198,8 @@ function parseBase(t,def,off){
     }
     if(low==="слова"||low==="фразы"){if(!cur||cur.my||cur.old)return bad(i,"строка «"+s+"» стоит не под заголовком уровня");cur.kind=low;continue}
     if(!cur)return bad(i,"слово стоит до заголовка (например, # A1 Базовый — Уровень 1 (слова))");
-    const p=s.split("|").map(x=>x.trim());
-    if(p.length<2||p.length>3||!p[0]||!p[1]||(p.length===3&&p[2].toLowerCase()!=="скрыто"))return bad(i,"ожидается «по-русски | "+LN.pe+"»");
+    const p=orient(s.split("|").map(x=>x.trim()));
+    if(p.length<2||p.length>3||!p[0]||!p[1]||(p.length===3&&p[2].toLowerCase()!=="скрыто"))return bad(i,"ожидается «по-русски | "+LN.pe+"» (или наоборот)");
     let lv;
     if(cur.my)lv=OXN;
     else if(cur.kind)lv=(cur.num-1)*2+(cur.kind==="фразы"?1:0);
@@ -7216,8 +7217,8 @@ function parseUser(lines,off){
     const low=s.toLowerCase();
     if(s[0]==="#"){isMy=/^#\s*мои слова/.test(low);continue}
     if(low==="слова"||low==="фразы")continue;
-    const p=s.split("|").map(x=>x.trim());
-    if(p.length<2||p.length>3||!p[0]||!p[1]||(p.length===3&&p[2].toLowerCase()!=="скрыто"))return{err:"Строка "+(i+1+off)+": ожидается «по-русски | "+LN.pe+"»"};
+    const p=orient(s.split("|").map(x=>x.trim()));
+    if(p.length<2||p.length>3||!p[0]||!p[1]||(p.length===3&&p[2].toLowerCase()!=="скрыто"))return{err:"Строка "+(i+1+off)+": ожидается «по-русски | "+LN.pe+"» (или наоборот)"};
     (isMy?my:rows).push({r:p[0],g:p[1],h:p.length===3});
   }
   return{rows,my};
@@ -7450,7 +7451,7 @@ function bulkAdd(){
   const seen=new Set(D.W.map(w=>(w.r+"|"+w.g).toLowerCase()));
   lines.forEach(raw=>{
     const t=raw.trim();if(!t)return;
-    const q=t.split("|").map(x=>x.trim());
+    const q=orient(t.split("|").map(x=>x.trim()));
     if(q.length!==2||!q[0]||!q[1]){bad.push(raw);return}
     const k=(q[0]+"|"+q[1]).toLowerCase();
     if(seen.has(k)){dup++;return}
@@ -7478,7 +7479,7 @@ function render(){
   let h=`<div class="top">${GR?'<div class="gkb"><i class="gl"></i><i class="gm"></i><i class="gr"></i></div>':""}<button class="mnu" data-a="menu" aria-label="Меню"><i></i><i></i><i></i></button><button class="tt" data-a="tl">${lvt(l)}</button>${isOx()?`<button class="lvbtn" data-a="lvm">${CEFR[D.lvl.c]}<span class="lvd">${DIFF[D.lvl.d]}</span></button>`:`<button class="lvbtn lvname" data-a="lib">${esc(AL.name)}</button>`}</div>
   <div class="chips"><button class="chip g" data-a="mg">✅ ${n.g}</button><button class="chip r" data-a="mr">❌ ${n.r}</button><span class="tr"><span class="hint">${n.g+n.r} из ${tot}</span><button class="chip sf ${sh?"arm":"shb"}" data-a="sh">${sh?"Сбросить всё?":"🔀"}</button></span></div>`;
   if(menuOpen==="i"){
-    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:24px;padding:14px 4px 10px">Инструкция</div><ol class="ins"><li>Нажми на 🎤 и скажи перевод вслух: на каждое слово даётся 3 попытки. Если не знаешь — нажми на слово: откроется перевод, а слово попадёт в ошибки. В случаях, когда микрофон не может распознать речь, слово можно внести вручную.</li><li>Нажми на ❌ — создастся новый урок из ошибок.</li><li>Кнопка 🔀 — сброс всех уроков (и перемешивает слова на этом уровне).</li><li>Долгое нажатие на слово «Уровни» в подменю «Уровни» меняет направление перевода.</li><li>В «Библиотеке» кнопка «Сохранить» сохраняет текущий список в выбранное место, а кнопка «Загрузить» загружает выбранный файл. Файл должен быть в формате txt: русское слово | перевод, одна пара на одной строке.</li><li>В «Библиотеке» долгим нажатием на список его можно удалить или переместить выше или ниже. Кнопка «Библиотека» находится в подменю «Уровни», а в списке Oxford — справа вверху в виде кнопки 💾.</li><li>Кнопка «+» — добавить слово (оно попадёт в «Мои слова»).</li><li>Кнопка 📋 — добавить слова списком (они попадут в «Мои слова»).</li><li>Кнопка ✏️ — исправить перевод.</li><li>Кнопка ${starSvg(false)} — слово попадает в список «Мои слова».</li><li>Кнопка «Скрыть» — слово попадает в список скрытых (под уроками). Долгим нажатием на слово в этом списке его можно вернуть или удалить окончательно.</li><li>В режиме перевода иностранный → русский в подменю «Уровни» кнопка 📢 переводит иностранные слова в режим озвучки. При долгом нажатии на уровень его можно перевести в обычный уровень и наоборот.</li></ol><button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:20px;margin-top:8px" data-a="mback">Назад</button></div>`;
+    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:24px;padding:14px 4px 10px">Инструкция</div><ol class="ins"><li>Нажми на 🎤 и скажи перевод вслух: на каждое слово даётся 3 попытки. Если не знаешь — нажми на слово: откроется перевод, а слово попадёт в ошибки. В случаях, когда микрофон не может распознать речь, слово можно внести вручную.</li><li>Нажми на ❌ — создастся новый урок из ошибок.</li><li>Кнопка 🔀 — сброс всех уроков (и перемешивает слова на этом уровне).</li><li>Долгое нажатие на слово «Уровни» в подменю «Уровни» меняет направление перевода.</li><li>В «Библиотеке» кнопка «Сохранить» сохраняет текущий список в выбранное место, а кнопка «Загрузить» загружает выбранный файл. Файл должен быть в формате txt: одна пара на одной строке, порядок любой — русское слово | перевод или перевод | русское слово.</li><li>В «Библиотеке» долгим нажатием на список его можно удалить или переместить выше или ниже. Кнопка «Библиотека» находится в подменю «Уровни», а в списке Oxford — справа вверху в виде кнопки 💾.</li><li>Кнопка «+» — добавить слово (оно попадёт в «Мои слова»).</li><li>Кнопка 📋 — добавить слова списком (они попадут в «Мои слова»).</li><li>Кнопка ✏️ — исправить перевод.</li><li>Кнопка ${starSvg(false)} — слово попадает в список «Мои слова».</li><li>Кнопка «Скрыть» — слово попадает в список скрытых (под уроками). Долгим нажатием на слово в этом списке его можно вернуть или удалить окончательно.</li><li>В режиме перевода иностранный → русский в подменю «Уровни» кнопка 📢 переводит иностранные слова в режим озвучки. При долгом нажатии на уровень его можно перевести в обычный уровень и наоборот.</li></ol><button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:20px;margin-top:8px" data-a="mback">Назад</button></div>`;
   }else if(menuOpen===true){
     h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Меню</div>
     <p class="hint" style="pointer-events:none;margin:0 0 8px">Язык изучения</p>
@@ -7495,7 +7496,7 @@ function render(){
     <button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="mback">Отмена</button></div>`;
   }else if(bulkOpen){
     h+=`<div class="card ad"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0 6px"><div class="ru" style="cursor:default;font-size:22px;padding:0;text-align:left">Добавить списком</div><button class="ib" data-a="abw2" style="font-size:14px;padding:8px 10px;color:var(--ac);border-color:var(--ac);white-space:nowrap;flex:none">База моих слов</button></div>
-    <p class="hint" style="pointer-events:none">Вставь список слов вида «по-русски | ${LN.pe}», по одной на слово.</p>
+    <p class="hint" style="pointer-events:none">Вставь список слов вида «по-русски | ${LN.pe}» (можно и наоборот), по одной на слово.</p>
     <textarea id="bk" class="ei" rows="8" placeholder="Чайник | Kettle&#10;Вилка | Fork" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:15px;text-align:left;font-family:inherit">${esc(bkT)}</textarea>
     <div class="fb ${bkOk?"ok":"no"}" style="font-size:16px">${esc(bkM)}</div>
     <div class="eb"><button data-a="bkx">Закрыть</button><button class="sv" data-a="bka">Добавить</button></div></div>`;
