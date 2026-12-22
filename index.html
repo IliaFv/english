@@ -16,17 +16,17 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--card:#1e232c;--tx:#eceef2;--mut:#98a0ae;--ac:#6ea3ff;--ok:#4cc27d;--no:#ef7a6c;--bd:#2c3340}}
 :root[data-theme="dark"]{--bg:#14171d;--card:#1e232c;--tx:#eceef2;--mut:#98a0ae;--ac:#6ea3ff;--ok:#4cc27d;--no:#ef7a6c;--bd:#2c3340}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
-body{max-width:520px;margin:0 auto;padding:30px 14px 30px;zoom:.966}
+body{max-width:520px;margin:0 auto;padding:24.5px 14px 30px;zoom:.966}
 .tt,.lvbtn{top:16.5px}
 .mnu{position:absolute;right:3.5px;top:-22.5px;height:28px;width:51px;padding:0;background:none;border:none;display:flex;align-items:center;justify-content:center;gap:4.4px;z-index:3}
 .mnu i{display:block;width:4.4px;height:4.4px;border-radius:50%;background:var(--tx)}
 .fl{position:relative}
-.fl .fi{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:57px;line-height:1;pointer-events:none}
+.fl .fi{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:48.5px;line-height:1;pointer-events:none}
 .rmd{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:496px;margin:0 auto;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 18px rgba(0,0,0,.16);font-size:14px;z-index:20}.rmd span{flex:1}.rmd button{border:1px solid var(--bd);background:none;border-radius:8px;padding:6px 10px;font-size:14px;color:var(--tx)}.rmd button.go{background:var(--ok);border-color:var(--ok);color:#fff}
 .ins{margin:0 0 6px;padding-left:22px;text-align:left;font-size:17px;line-height:1.38}.ins li{margin-bottom:8px}
 /* в установленном приложении нет адресной строки: опускаем страницу на её высоту, чтобы всё стояло на прежнем уровне */
 @media (display-mode: standalone){
-  body{padding-top:calc(12px + 58px + env(safe-area-inset-top,0px))}
+  body{padding-top:calc(12px + 52.5px + env(safe-area-inset-top,0px))}
   .top{position:relative}
   /* тонкая линия над названием уровня: на 1 мм выше прежнего верха орнамента */
   .top::before{content:"";position:absolute;left:-14px;right:-14px;top:-59.5px;height:1px;background:var(--bd)}
@@ -7319,21 +7319,10 @@ async function shareLib(){
   const lib=D.libs[D.ls]||D.libs[FB()],t=libText(lib.id),n=lib.W.length;
   const name=(lib.name.replace(/[\\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()||"list")+".txt";
   clearTimeout(bT);
-  if(navigator.share){
-    try{
-      let f=null;try{f=new File([t],name,{type:"text/plain"})}catch(e){}
-      if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:lib.name});
-      else await navigator.share({title:lib.name,text:t});
-      bM="Готово ✅ · слов: "+n;bShow="";bT=setTimeout(()=>{bM="";render()},3000);render();return;
-    }catch(e){
-      if(e&&e.name==="AbortError"){bM="";render();return}
-    }
-  }
-  try{
-    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/plain"}));a.download=name;document.body.appendChild(a);a.click();
-    setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},1500);
-    bM="Файл сохранён в «Загрузки» ✅ · слов: "+n;bShow="";bT=setTimeout(()=>{bM="";render()},4000);render();return;
-  }catch(e){}
+  const r=await saveFileUI(name,t,"text/plain",lib.name);
+  if(r==="abort"){bM="";render();return}
+  if(r==="share"||r==="picker"){bM="Готово ✅ · слов: "+n;bShow="";bT=setTimeout(()=>{bM="";render()},3000);render();return}
+  if(r==="download"){bM="Файл сохранён в «Загрузки» ✅ · слов: "+n;bShow="";bT=setTimeout(()=>{bM="";render()},4000);render();return}
   let ok=false;
   try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
   if(ok){bM="Скопировано ✅ · слов: "+n+". Вставь в заметку или в чат.";bShow="";bT=setTimeout(()=>{bM="";render()},4000)}
@@ -7384,22 +7373,27 @@ function delList(id){
   libDel=null;libAct=null;sv();render();
 }
 const BKK=["trainer-en-4","trainer-el-1"];
-async function bkSave(mode){
+async function saveFileUI(name,t,mime,title){
+  let f=null;try{f=new File([t],name,{type:mime})}catch(e){}
+  if(navigator.share&&f&&navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:title});return"share"}catch(e){if(e&&e.name==="AbortError")return"abort"}
+  }
+  if(window.showSaveFilePicker){
+    try{const h=await window.showSaveFilePicker({suggestedName:name});const w=await h.createWritable();await w.write(t);await w.close();return"picker"}catch(e){if(e&&e.name==="AbortError")return"abort"}
+  }
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},1500);return"download"}catch(e){}
+  return"fail";
+}
+async function bkSave(){
   try{sv()}catch(e){}
   const data={};BKK.forEach(k=>{try{const v=localStorage.getItem(k);if(v)data[k]=v}catch(e){}});
   const t=JSON.stringify({app:"trainer-backup",v:1,date:new Date().toISOString(),lang:LANG,data});
   const d=new Date(),ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-  const name="trainer-backup-"+ds+".json";
-  let f=null;try{f=new File([t],name,{type:"application/json"})}catch(e){}
-  const done=m=>{try{localStorage.setItem("trainer-bk",String(Date.now()))}catch(e){}remindOpen=false;cbM=m;render()};
-  if(mode==="share"&&navigator.share&&f&&navigator.canShare&&navigator.canShare({files:[f]})){
-    try{await navigator.share({files:[f],title:"Копия данных"});done("Готово ✅ Копия сохранена");return}catch(e){if(e&&e.name==="AbortError"){cbM="";render();return}}
-  }
-  if(mode==="file"&&window.showSaveFilePicker){
-    try{const h=await window.showSaveFilePicker({suggestedName:name,types:[{description:"JSON",accept:{"application/json":[".json"]}}]});const w=await h.createWritable();await w.write(t);await w.close();done("Готово ✅ Файл сохранён");return}catch(e){if(e&&e.name==="AbortError"){cbM="";render();return}}
-  }
-  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},1500);done("Файл сохранён в «Загрузки» ✅");return}catch(e){}
-  cbM="Не удалось сохранить файл.";render();
+  const r=await saveFileUI("trainer-backup-"+ds+".json",t,"application/json","Копия данных");
+  if(r==="abort"){cbM="";render();return}
+  if(r==="fail"){cbM="Не удалось сохранить файл.";render();return}
+  try{localStorage.setItem("trainer-bk",String(Date.now()))}catch(e){}
+  remindOpen=false;cbM=r==="download"?"Файл сохранён в «Загрузки» ✅":"Готово ✅ Копия сохранена";render();
 }
 function bkPick(){
   const i=document.createElement("input");i.type="file";i.accept=".json,application/json,text/plain";i.style.cssText="position:fixed;top:0;left:0;opacity:0;width:1px;height:1px";
@@ -7481,12 +7475,6 @@ function render(){
     <div style="font-size:21.6px;color:#f87171;margin:20px 0 8px;font-weight:600">Копия данных</div>
     <div style="display:flex;gap:10px"><button class="next" style="flex:1;width:auto;margin:0;padding:12px 6px;background:none;border:1px solid var(--bd);color:var(--tx);font-size:17px;font-weight:600" data-a="bkrs">Восстановить</button><button class="next" style="flex:1;width:auto;margin:0;padding:12px 6px;background:none;border:1px solid var(--bd);color:var(--tx);font-size:17px;font-weight:600" data-a="bksv">Сохранить всё</button></div>
     ${cbM?`<p class="hint" style="pointer-events:none;margin:10px 0 0">${esc(cbM)}</p>`:""}</div>`;
-  }else if(menuOpen==="b"){
-    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Куда сохранить?</div>
-    <button class="les" data-a="bkph"><span><b>📱 В телефон</b><br><span class="sub">выбрать папку или «Загрузки»</span></span><span>›</span></button>
-    <button class="les" data-a="bkcl"><span><b>☁️ В облако</b><br><span class="sub">iCloud, Google Диск и др. через «Поделиться»</span></span><span>›</span></button>
-    ${cbM?`<p class="hint" style="pointer-events:none;margin:6px 0 0">${esc(cbM)}</p>`:""}
-    <button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="mback">Назад</button></div>`;
   }else if(menuOpen==="r"){
     const dt=bkPend&&bkPend.o.date?new Date(bkPend.o.date):null,ds=dt&&!isNaN(dt)?dt.toLocaleDateString("ru-RU"):"";
     h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Восстановить данные?</div>
@@ -7575,12 +7563,10 @@ document.addEventListener("click",e=>{
   const a=t.dataset.a,id=curId();
   if(a==="mic")mic();else if(a==="tr")tapR();else if(a==="star"&&id!=null)toggleStar(id);else if(a==="sp"&&id!=null)speak(gr(id),isPhrase(id));else if(a==="aud")audPlay();else if(a==="audgo")audGo();else if(a==="audno"){audI=null;render()}else if(a==="audoff"){const x=D.L[audI];if(x)delete audS()[sigFor(x.lv)];audI=null;clearTimeout(audT);sv();render()}else if(a==="aall"){const ks=D.order.filter(k=>D.L[k]&&D.L[k].fx&&vis(D.L[k]).length),all=ks.length&&ks.every(k=>audS()[sigFor(D.L[k].lv)]);ks.forEach(k=>{const g=sigFor(D.L[k].lv);if(all)delete audS()[g];else audS()[g]=1});audI=null;clearTimeout(audT);sv();render();audAuto()}
   else if(a==="menu"){menuOpen=menuOpen?false:true;cbM="";render()}
-  else if(a==="bksv"){cbM="";menuOpen="b";render()}
+  else if(a==="bksv"){cbM="";bkSave()}
   else if(a==="bkrs"){cbM="";bkPick()}
-  else if(a==="bkph"){cbM="";bkSave("file")}
-  else if(a==="bkcl"){cbM="";bkSave("share")}
   else if(a==="bkgo"){bkGo()}
-  else if(a==="rmsv"){try{localStorage.setItem("trainer-bks",String(Date.now()))}catch(e){}remindOpen=false;cbM="";menuOpen="b";render()}
+  else if(a==="rmsv"){try{localStorage.setItem("trainer-bks",String(Date.now()))}catch(e){}remindOpen=false;cbM="";menuOpen=true;render();bkSave()}
   else if(a==="rmlt"){try{localStorage.setItem("trainer-bks",String(Date.now()))}catch(e){}remindOpen=false;render()}
   else if(a==="mnuc"){menuOpen=false;render()}
   else if(a==="minst"){menuOpen="i";render()}
