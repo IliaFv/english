@@ -18,10 +18,12 @@
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
 body{max-width:520px;margin:0 auto;padding:30px 14px 30px;zoom:.966}
 .tt,.lvbtn{top:16.5px}
-.mnu{position:absolute;right:2.2px;top:-28px;height:28px;width:51px;padding:0 10px;background:none;border:none;display:flex;align-items:center;justify-content:space-between;z-index:3}
-.mnu i{display:block;width:7px;height:7px;border-radius:50%;background:var(--tx)}
-.fl{font-size:34px;line-height:1;padding:12px 8px;margin-bottom:8px}
-.ins{margin:0 0 6px;padding-left:20px;text-align:left;font-size:15.5px;line-height:1.38}.ins li{margin-bottom:8px}
+.mnu{position:absolute;right:3.5px;top:-22.5px;height:28px;width:51px;padding:0;background:none;border:none;display:flex;align-items:center;justify-content:center;gap:4.4px;z-index:3}
+.mnu i{display:block;width:4.4px;height:4.4px;border-radius:50%;background:var(--tx)}
+.fl{position:relative}
+.fl .fi{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:57px;line-height:1;pointer-events:none}
+.rmd{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:496px;margin:0 auto;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 18px rgba(0,0,0,.16);font-size:14px;z-index:20}.rmd span{flex:1}.rmd button{border:1px solid var(--bd);background:none;border-radius:8px;padding:6px 10px;font-size:14px;color:var(--tx)}.rmd button.go{background:var(--ok);border-color:var(--ok);color:#fff}
+.ins{margin:0 0 6px;padding-left:22px;text-align:left;font-size:17px;line-height:1.38}.ins li{margin-bottom:8px}
 /* в установленном приложении нет адресной строки: опускаем страницу на её высоту, чтобы всё стояло на прежнем уровне */
 @media (display-mode: standalone){
   body{padding-top:calc(12px + 58px + env(safe-area-inset-top,0px))}
@@ -30,7 +32,7 @@ body{max-width:520px;margin:0 auto;padding:30px 14px 30px;zoom:.966}
   .top::before{content:"";position:absolute;left:-14px;right:-14px;top:-59.5px;height:1px;background:var(--bd)}
   /* название уровня выше ещё на 3 мм, значки ✅❌🔀 выше на 2 мм */
   .tt,.lvbtn{top:-16.1px}
-  .mnu{top:-49.3px}
+  .mnu{top:-43.8px}
   .chips{top:-13px}
 }
 /* слово «Уровни» не подсвечивается при нажатии */
@@ -74,7 +76,7 @@ button{font:inherit;color:inherit}
 .cw{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:2px 6px;margin-bottom:2px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.cw b{font-size:15.4px}
 .cw .sep,.hp .sep{color:var(--mut);margin:0 6px;font-size:15.4px}.cw span{font-size:15.4px}.cw .en{color:var(--ac)}.cw .x{border:1px solid var(--bd);background:none;border-radius:5px;padding:0 8px;font-size:15.4px;line-height:1.3;color:var(--no);flex:none}
 .ru{font-size:27px;font-weight:600;line-height:1.3;cursor:pointer;padding:18px 4px 10px;word-break:break-word}
-.gk{min-height:44px}.ei{width:100%;font-size:22px;padding:10px;border:2px solid var(--ac);border-radius:12px;background:var(--card);color:var(--tx);text-align:center}.eb{display:flex;gap:8px;margin-top:8px}.eb button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--bd);background:none;font-size:15px}.eb .sv{background:var(--ok);color:#fff;border-color:var(--ok)}
+.gk{min-height:44px}.ei{width:100%;font-size:22px;padding:10px;border:2px solid var(--ac);border-radius:12px;background:var(--card);color:var(--tx);text-align:center}.eb{display:flex;gap:8px;margin-top:8px}.eb button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--bd);background:none;font-size:15px}.eb .sv,.eb button[data-a="bkx"],.eb button[data-a="ax"]{background:var(--ok);color:#fff;border-color:var(--ok)}
 .gbtn{background:none;border:2px solid var(--ac);border-radius:12px;color:var(--ac);font-size:26px;font-weight:600;padding:10px 18px;max-width:100%;word-break:break-word}
 .row{display:flex;align-items:center;gap:10px;margin-top:12px}
 .fb{flex:1;font-size:21px;color:var(--mut);text-align:left;min-height:40px}
@@ -6759,7 +6761,9 @@ let LANG="en";try{if(localStorage.getItem("trainer-lang")==="el")LANG="el"}catch
 const GR=LANG==="el";
 const LN=GR?{n:"Греческий",pe:"по-гречески",acc:"греческую",tr:"Греческий тренажёр",ph:"Ελληνικά",bcp:"el-GR",pfx:"el",code:"el"}:{n:"Английский",pe:"по-английски",acc:"английскую",tr:"Английский тренажёр",ph:"English",bcp:"en-US",pfx:"en",code:"en"};
 try{document.title=GR?"Greek IF":"English IF"}catch(e){}
-let menuOpen=false;
+let menuOpen=false,noSv=false,cbM="",bkPend=null,remindOpen=false;
+try{if(localStorage.getItem("trainer-mo")==="1"){menuOpen=true;localStorage.setItem("trainer-mo","")}}catch(e){}
+try{const n=Date.now(),g=k=>+localStorage.getItem(k)||0;if(!g("trainer-bk0"))localStorage.setItem("trainer-bk0",String(n));remindOpen=n-Math.max(g("trainer-bk"),g("trainer-bks"),g("trainer-bk0"))>=5*864e5}catch(e){}
 let MY=6,NL=7,NLV=6;   // MY — уровень «Мои слова» активного списка (−1 у общего списка «Мои слова»), NLV — число обычных уровней, NL — уровней вместе с «Мои слова»
 const CH=50;           // слов в одном уровне своего списка
 const LVN=["Уровень 1 · слова","Уровень 1 · фразы","Уровень 2 · слова","Уровень 2 · фразы","Уровень 3 · слова","Уровень 3 · фразы"];
@@ -6828,7 +6832,7 @@ if(!D.lvl||!(D.lvl.c>=0&&D.lvl.c<4)||!(D.lvl.d>=0&&D.lvl.d<3))D.lvl={c:0,d:0};
 if(!D.libs[D.ls])D.ls=FB();
 enterList();
 activate();
-const sv=()=>{try{if(D.S[key()])D.S[key()].cur=D.cur;localStorage.setItem(K,JSON.stringify(D,function(k,v){return this===D&&k==='L'?undefined:v}))}catch(e){}};
+const sv=()=>{if(noSv)return;try{if(D.S[key()])D.S[key()].cur=D.cur;localStorage.setItem(K,JSON.stringify(D,function(k,v){return this===D&&k==='L'?undefined:v}))}catch(e){}};
 let c,msg,mc,live=false,rec=null,delI=null,lt=null,lp=false,showH=false,hI=null,pickOpen=false,addOpen=false,showCW=false,cwI=null,aR="",aG="",aM="",bM="",bT=null,loadOpen=false,lT="",lRes=null,bShow="",cwBack=false,bulkOpen=false,bkT="",bkM="",bkOk=false,ordEdit=false,dirOpen=false,lvmOpen=false,wSel=[3,1],manOpen=false,manT="",manM="",libOpen=false,libAct=null,libDel=null,renOpen=null,renT="",renM="";
 const rc=()=>{c={att:0,done:false,show:false};msg="";mc=""};rc();
 let audI=null,audSig=null,audT=null,libMv=null;
@@ -6964,7 +6968,7 @@ function audPlay(){
 }
 function audGo(){
   const x=D.L[audI];if(!x){audI=null;render();return}
-  D.cur=audI;audI=null;audS()[sigNow()]=1;pickOpen=false;resetB();rc();sv();render();audAuto();
+  D.cur=audI;audI=null;audS()[sigNow()]=1;resetB();rc();sv();render();audAuto();
 }
 function tapR(){
   const id=curId();if(id==null)return;
@@ -7349,7 +7353,7 @@ function libHTML(){
   return `<div class="wdim" data-a="libx"></div><div class="ws" style="max-height:84vh;overflow-y:auto"><div class="whr"><button class="ib" data-a="bl2">Загрузить</button><div class="wh whw" style="font-size:22px">Библиотека</div><button class="ib" data-a="lsv">Сохранить</button></div>
   ${bM?`<div class="fb ${/^(Скопировано|Готово|Файл)/.test(bM)?"ok":"no"}" style="font-size:15px;margin:0 0 8px">${esc(bM)}</div>`:""}${bShow?`<textarea readonly class="ei" rows="6" style="font-size:13px;text-align:left;margin-bottom:8px">${esc(bShow)}</textarea>`:""}
   ${rows}<p class="hint" style="pointer-events:none;margin:6px 0 8px">${libMv?`Тяни «${esc(D.libs[libMv].name)}» за ≡ вверх или вниз, потом нажми «Готово».`:"Удерживай свой список, чтобы переместить, переименовать или удалить."}</p>
-  ${libMv?'<button class="next" data-a="lmvx">Готово</button>':'<button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px" data-a="libx">Закрыть</button>'}</div>`;
+  ${libMv?'<button class="next" data-a="lmvx">Готово</button>':'<button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px" data-a="libx">Закрыть</button>'}</div>`;
 }
 function renHTML(){
   return `<div class="wdim" data-a="rnx"></div><div class="ws" style="top:12%;transform:none"><div class="wh">Переименовать список</div>
@@ -7358,7 +7362,7 @@ function renHTML(){
   <div class="eb"><button data-a="rnx">Отмена</button><button class="sv" data-a="rnk">Готово</button></div></div>`;
 }
 function openList(id){
-  libOpen=false;pickOpen=false;lvmOpen=false;libAct=null;libDel=null;resetB();
+  lvmOpen=false;libAct=null;libDel=null;resetB();
   if(id!==D.ls)setList(id);
   render();
 }
@@ -7378,6 +7382,50 @@ function delList(id){
   delete D.libs[id];D.lorder=D.lorder.filter(x=>x!==id);
   if(D.ls===id){D.ls=FB();enterList();activate();rc()}else if(lib.kind==="my")rc();
   libDel=null;libAct=null;sv();render();
+}
+const BKK=["trainer-en-4","trainer-el-1"];
+async function bkSave(mode){
+  try{sv()}catch(e){}
+  const data={};BKK.forEach(k=>{try{const v=localStorage.getItem(k);if(v)data[k]=v}catch(e){}});
+  const t=JSON.stringify({app:"trainer-backup",v:1,date:new Date().toISOString(),lang:LANG,data});
+  const d=new Date(),ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const name="trainer-backup-"+ds+".json";
+  let f=null;try{f=new File([t],name,{type:"application/json"})}catch(e){}
+  const done=m=>{try{localStorage.setItem("trainer-bk",String(Date.now()))}catch(e){}remindOpen=false;cbM=m;render()};
+  if(mode==="share"&&navigator.share&&f&&navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:"Копия данных"});done("Готово ✅ Копия сохранена");return}catch(e){if(e&&e.name==="AbortError"){cbM="";render();return}}
+  }
+  if(mode==="file"&&window.showSaveFilePicker){
+    try{const h=await window.showSaveFilePicker({suggestedName:name,types:[{description:"JSON",accept:{"application/json":[".json"]}}]});const w=await h.createWritable();await w.write(t);await w.close();done("Готово ✅ Файл сохранён");return}catch(e){if(e&&e.name==="AbortError"){cbM="";render();return}}
+  }
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},1500);done("Файл сохранён в «Загрузки» ✅");return}catch(e){}
+  cbM="Не удалось сохранить файл.";render();
+}
+function bkPick(){
+  const i=document.createElement("input");i.type="file";i.accept=".json,application/json,text/plain";i.style.cssText="position:fixed;top:0;left:0;opacity:0;width:1px;height:1px";
+  i.onchange=()=>{
+    const f=i.files&&i.files[0];try{i.remove()}catch(e){}
+    if(!f)return;
+    const rd=new FileReader();
+    rd.onload=()=>{
+      try{
+        const o=JSON.parse(String(rd.result||""));
+        if(!o||o.app!=="trainer-backup"||!o.data||typeof o.data!=="object")throw 0;
+        const keys=BKK.filter(k=>{try{const x=JSON.parse(o.data[k]);return x&&typeof x==="object"&&x.libs&&typeof x.libs==="object"}catch(e){return false}});
+        if(!keys.length)throw 0;
+        bkPend={o,keys};cbM="";menuOpen="r";render();
+      }catch(e){cbM="Это не файл копии данных.";menuOpen=true;render()}
+    };
+    rd.onerror=()=>{cbM="Не удалось прочитать файл.";menuOpen=true;render()};
+    rd.readAsText(f,"UTF-8");
+  };
+  document.body.appendChild(i);i.click();
+}
+function bkGo(){
+  if(!bkPend)return;
+  noSv=true;
+  try{bkPend.keys.forEach(k=>localStorage.setItem(k,bkPend.o.data[k]));localStorage.setItem("trainer-bk",String(Date.now()));localStorage.setItem("trainer-mo","1")}catch(e){noSv=false;cbM="Не удалось восстановить.";menuOpen=true;render();return}
+  location.reload();
 }
 function pickFile(){
   const i=document.createElement("input");i.type="file";i.style.cssText="position:fixed;top:0;left:0;opacity:0;width:1px;height:1px";
@@ -7424,12 +7472,27 @@ function render(){
   let h=`<div class="top"><button class="mnu" data-a="menu" aria-label="Меню"><i></i><i></i><i></i></button><button class="tt" data-a="tl">${lvt(l)}</button>${isOx()?`<button class="lvbtn" data-a="lvm">${CEFR[D.lvl.c]}<span class="lvd">${DIFF[D.lvl.d]}</span></button>`:`<button class="lvbtn lvname" data-a="lib">${esc(AL.name)}</button>`}</div>
   <div class="chips"><button class="chip g" data-a="mg">✅ ${n.g}</button><button class="chip r" data-a="mr">❌ ${n.r}</button><span class="tr"><span class="hint">${n.g+n.r} из ${tot}</span><button class="chip sf ${sh?"arm":"shb"}" data-a="sh">${sh?"Сбросить всё?":"🔀"}</button></span></div>`;
   if(menuOpen==="i"){
-    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Инструкция</div><ol class="ins"><li>Нажми на 🎤 и скажи перевод вслух: на каждое слово даётся 3 попытки. Если не знаешь — нажми на слово: откроется перевод, а слово попадёт в ошибки.</li><li>Нажми на ❌ — создастся новый урок из ошибок.</li><li>Кнопка 🔀 — сброс всех уроков (и перемешивает слова на этом уровне).</li><li>Долгое нажатие на слово «Уровни» в подменю «Уровни» меняет направление перевода.</li><li>В «Библиотеке» кнопка «Сохранить» сохраняет текущий список в выбранное место, а кнопка «Загрузить» загружает выбранный файл. Файл должен быть в формате txt: русское слово | перевод, одна пара на одной строке.</li><li>В «Библиотеке» долгим нажатием на список его можно удалить или переместить выше или ниже. Кнопка «Библиотека» находится в подменю «Уровни», а в списке Oxford — слева вверху в виде кнопки 💾.</li><li>Кнопка «+» — добавить слово (оно попадёт в «Мои слова»).</li><li>Кнопка 📋 — добавить слова списком (они попадут в «Мои слова»).</li><li>Кнопка ✏️ — исправить перевод.</li><li>Кнопка ${starSvg(false)} — слово попадает в список «Мои слова».</li><li>Кнопка «Скрыть» — слово попадает в список скрытых (под уроками). Долгим нажатием на слово в этом списке его можно вернуть или удалить окончательно.</li></ol><button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="mback">Назад</button></div>`;
-  }else if(menuOpen){
+    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:24px;padding:14px 4px 10px">Инструкция</div><ol class="ins"><li>Нажми на 🎤 и скажи перевод вслух: на каждое слово даётся 3 попытки. Если не знаешь — нажми на слово: откроется перевод, а слово попадёт в ошибки. В случаях, когда микрофон не может распознать речь, слово можно внести вручную.</li><li>Нажми на ❌ — создастся новый урок из ошибок.</li><li>Кнопка 🔀 — сброс всех уроков (и перемешивает слова на этом уровне).</li><li>Долгое нажатие на слово «Уровни» в подменю «Уровни» меняет направление перевода.</li><li>В «Библиотеке» кнопка «Сохранить» сохраняет текущий список в выбранное место, а кнопка «Загрузить» загружает выбранный файл. Файл должен быть в формате txt: русское слово | перевод, одна пара на одной строке.</li><li>В «Библиотеке» долгим нажатием на список его можно удалить или переместить выше или ниже. Кнопка «Библиотека» находится в подменю «Уровни», а в списке Oxford — справа вверху в виде кнопки 💾.</li><li>Кнопка «+» — добавить слово (оно попадёт в «Мои слова»).</li><li>Кнопка 📋 — добавить слова списком (они попадут в «Мои слова»).</li><li>Кнопка ✏️ — исправить перевод.</li><li>Кнопка ${starSvg(false)} — слово попадает в список «Мои слова».</li><li>Кнопка «Скрыть» — слово попадает в список скрытых (под уроками). Долгим нажатием на слово в этом списке его можно вернуть или удалить окончательно.</li><li>В режиме перевода иностранный → русский в подменю «Уровни» кнопка 📢 переводит иностранные слова в режим озвучки. При долгом нажатии на уровень его можно перевести в обычный уровень и наоборот.</li></ol><button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:20px;margin-top:8px" data-a="mback">Назад</button></div>`;
+  }else if(menuOpen===true){
     h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Меню</div>
     <p class="hint" style="pointer-events:none;margin:0 0 8px">Язык изучения</p>
-    <div style="display:flex;gap:10px"><button class="les fl${GR?"":" on"}" data-a="lgen" style="flex:1;justify-content:center" aria-label="English">🇬🇧</button><button class="les fl${GR?" on":""}" data-a="lgel" style="flex:1;justify-content:center" aria-label="Ελληνικά">🇬🇷</button></div>
-    <button class="les" data-a="minst"><span><b>Инструкция</b></span><span>›</span></button><button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="mnuc">Закрыть</button></div>`;
+    <div style="display:flex;gap:10px"><button class="les fl${GR?"":" on"}" data-a="lgen" style="flex:1" aria-label="English"><span class="fi">🇬🇧</span>&nbsp;</button><button class="les fl${GR?" on":""}" data-a="lgel" style="flex:1" aria-label="Ελληνικά"><span class="fi">🇬🇷</span>&nbsp;</button></div>
+    <button class="les" data-a="minst"><span><b>Инструкция</b></span><span>›</span></button><button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px;font-weight:400;padding:10px 12px;margin-top:8px" data-a="mnuc">Закрыть</button>
+    <div style="font-size:21.6px;color:#f87171;margin:20px 0 8px;font-weight:600">Копия данных</div>
+    <div style="display:flex;gap:10px"><button class="next" style="flex:1;width:auto;margin:0;padding:12px 6px;background:none;border:1px solid var(--bd);color:var(--tx);font-size:17px;font-weight:600" data-a="bkrs">Восстановить</button><button class="next" style="flex:1;width:auto;margin:0;padding:12px 6px;background:none;border:1px solid var(--bd);color:var(--tx);font-size:17px;font-weight:600" data-a="bksv">Сохранить всё</button></div>
+    ${cbM?`<p class="hint" style="pointer-events:none;margin:10px 0 0">${esc(cbM)}</p>`:""}</div>`;
+  }else if(menuOpen==="b"){
+    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Куда сохранить?</div>
+    <button class="les" data-a="bkph"><span><b>📱 В телефон</b><br><span class="sub">выбрать папку или «Загрузки»</span></span><span>›</span></button>
+    <button class="les" data-a="bkcl"><span><b>☁️ В облако</b><br><span class="sub">iCloud, Google Диск и др. через «Поделиться»</span></span><span>›</span></button>
+    ${cbM?`<p class="hint" style="pointer-events:none;margin:6px 0 0">${esc(cbM)}</p>`:""}
+    <button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="mback">Назад</button></div>`;
+  }else if(menuOpen==="r"){
+    const dt=bkPend&&bkPend.o.date?new Date(bkPend.o.date):null,ds=dt&&!isNaN(dt)?dt.toLocaleDateString("ru-RU"):"";
+    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Восстановить данные?</div>
+    <p class="hint" style="pointer-events:none;margin:0 0 6px">${ds?"Копия от "+ds+". ":""}Текущий прогресс будет заменён данными из файла.</p>
+    <button class="next" style="background:var(--ok)" data-a="bkgo">Восстановить</button>
+    <button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="mback">Отмена</button></div>`;
   }else if(bulkOpen){
     h+=`<div class="card ad"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0 6px"><div class="ru" style="cursor:default;font-size:22px;padding:0;text-align:left">Добавить списком</div><button class="ib" data-a="abw2" style="font-size:14px;padding:8px 10px;color:var(--ac);border-color:var(--ac);white-space:nowrap;flex:none">База моих слов</button></div>
     <p class="hint" style="pointer-events:none">Вставь список слов вида «по-русски | ${LN.pe}», по одной на слово.</p>
@@ -7445,12 +7508,12 @@ function render(){
   }else if(showCW){
     h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Мои слова${mw.length?" · "+mw.length:""}</div>`+
     (mw.length?mw.map(w=>w.id===cwI?`<div class="dl"><span>Удалить «${esc(w.r)}»?</span><span><button class="no" data-a="cwn">Нет</button> <button class="yes" data-a="cwy">Удалить</button></span></div>`:`<div class="cw"><div><b>${esc(w.r)}</b><span class="sep">|</span><span class="en">${esc(gr(w.id))}</span></div><button class="x" data-a="cwx" data-w="${w.id}">✕</button></div>`).join(""):'<p class="hint" style="pointer-events:none">Своих слов пока нет.</p>')+
-    `<button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="cwc">Закрыть</button></div>`;
+    `<button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px;margin-top:8px" data-a="cwc">Закрыть</button></div>`;
   }else if(pickOpen&&dirOpen){
     h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Порядок перевода</div>
     <button class="les${D.dir==="ru"?" on":""}" data-a="dirr"><span><b>Русский → ${LN.n}</b></span><span>${D.dir==="ru"?"✓":""}</span></button>
     <button class="les${D.dir==="gr"?" on":""}" data-a="dirg"><span><b>${LN.n} → Русский</b></span><span>${D.dir==="gr"?"✓":""}</span></button>
-    <button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="dirx">Закрыть</button></div>`;
+    <button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px;margin-top:8px" data-a="dirx">Закрыть</button></div>`;
   }else if(pickOpen&&loadOpen&&lRes){
     h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Загрузить в библиотеку?</div>
     <p class="hint" style="pointer-events:none;font-size:15px;color:var(--tx);text-align:left">${libSummary(lRes)}</p>
@@ -7464,13 +7527,13 @@ function render(){
     <div class="fb no" style="font-size:16px">${esc(bM)}</div>
     <div class="eb"><button data-a="lc">Отмена</button><button data-a="lpst">Вставить</button><button class="sv" data-a="lck">Проверить</button></div></div>`;
   }else if(pickOpen){
-    h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0"><div style="flex:1;display:flex">${D.dir==="gr"?`<button class="ib" data-a="aall" style="font-size:18px;${D.order.some(k=>D.L[k]&&D.L[k].fx&&vis(D.L[k]).length)&&D.order.every(k=>!(D.L[k]&&D.L[k].fx&&vis(D.L[k]).length)||audMark(D.L[k]))?"border-color:var(--ac)":""}">📢</button>`:""}</div><div class="ru dirt" style="cursor:default;font-size:22px;padding:0">Уровни</div><div style="flex:1;display:flex;justify-content:flex-end"><button class="ib" data-a="lib">Библиотека</button></div></div>${bM?`<div class="fb ${/^(Скопировано|Готово)/.test(bM)?"ok":"no"}" style="font-size:16px">${esc(bM)}</div>`:""}${bShow?`<textarea readonly class="ei" rows="8" style="font-size:14px;text-align:left;margin-bottom:8px">${esc(bShow)}</textarea>`:""}`+
+    h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0"><div style="flex:1;display:flex">${D.dir==="gr"?`<button class="ib" data-a="aall" style="font-size:18px;width:36px;padding:5px 0;margin-left:42.6px;${D.order.some(k=>D.L[k]&&D.L[k].fx&&vis(D.L[k]).length)&&D.order.every(k=>!(D.L[k]&&D.L[k].fx&&vis(D.L[k]).length)||audMark(D.L[k]))?"border-color:var(--ac)":""}">📢</button>`:""}</div><div class="ru dirt" style="cursor:default;font-size:22px;padding:0">Уровни</div><div style="flex:1;display:flex;justify-content:flex-end"><button class="ib" data-a="lib">Библиотека</button></div></div>${bM?`<div class="fb ${/^(Скопировано|Готово)/.test(bM)?"ok":"no"}" style="font-size:16px">${esc(bM)}</div>`:""}${bShow?`<textarea readonly class="ei" rows="8" style="font-size:14px;text-align:left;margin-bottom:8px">${esc(bShow)}</textarea>`:""}`+
     (D.L.some(x=>x.fx&&vis(x).length)?"":'<p class="hint" style="pointer-events:none">Пока нет слов.</p>')+D.order.map(k=>{const x=D.L[k];if(!x||!x.fx||!vis(x).length)return"";
       if(ordEdit)return `<div class="les rw${k===MY?" on":""}" data-k="${k}" style="cursor:default"><span>${lvh(k)}</span><span style="display:flex;align-items:center;gap:10px"><span class="mini">${vis(x).length}</span>${k===MY?'<span class="hnd">≡</span>':""}</span></div>`;
       if(k===audI)return `<div class="dl" style="background:var(--card);color:var(--tx);border:1px solid var(--ac)"><span>${lvh(x.lv)}</span><span>${audMark(x)?'<button class="ok" data-a="audoff">📢 Выключить</button>':'<button class="ok" data-a="audgo">📢</button>'} <button class="no" data-a="audno" style="border:1px solid var(--bd);color:var(--tx)">Отменить</button></span></div>`;
       return `<button class="les${k===MY?" lvr":""} ${k===D.cur?"on":""}" data-i="${k}"><span>${audMark(x)?'<span style="margin-right:8px">📢</span>':""}${lvh(x.lv)}</span><span class="mini">${vis(x).length}</span></button>`}).join("")+
     '<p class="hint" style="pointer-events:none;margin-top:4px">'+(ordEdit?"Тяни «Мои слова» за ≡ вверх или вниз, потом нажми «Готово».":"Удерживай «Мои слова», чтобы переместить их в списке.")+'</p>'+
-    (ordEdit?`<button class="next" data-a="ordx" style="margin-top:8px">Готово</button>`:`<button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="pc">Закрыть</button>`)+`</div>`;
+    (ordEdit?`<button class="next" data-a="ordx" style="margin-top:8px">Готово</button>`:`<button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px;margin-top:8px" data-a="pc">Закрыть</button>`)+`</div>`;
   }else if(id==null){
     h+=`<div class="card">${bar(false,false)}<div class="ru" style="cursor:default">${tot?"Урок пройден 🎉":(l.lv===MY||AL.kind==="my"?"Пока нет своих слов":"Здесь нет слов")}</div>${tot?'<button class="next" data-a="redo" style="margin-top:10px">Пройти урок заново</button>':""}<p class="hint">${tot?"Нажми на ❌ сверху, чтобы создать новый урок из ошибок.":(l.lv===MY||AL.kind==="my"?"Нажми на русское слово в любом списке, затем на «+» или звёздочку, и слово добавится сюда.":"")}</p></div>`;
   }else{
@@ -7494,12 +7557,13 @@ function render(){
     <input id="mi" class="ei" value="${ea(manT)}" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:22px">
     <div class="fb no" style="font-size:16px;min-height:22px">${esc(manM)}</div>
     <div class="eb"><button data-a="mnx">Отмена</button><button class="sv" data-a="mnk">Проверить</button></div></div>`;}
-  if(lvmOpen)h+=`<div class="wdim" data-a="wx"></div><div class="ws"><div class="whr"><button class="ib" data-a="lib">💾</button><div class="wh whw">Уровень</div><span style="width:44px"></span></div><div class="wcols"><div class="wband"></div>
+  if(lvmOpen)h+=`<div class="wdim" data-a="wx"></div><div class="ws"><div class="whr"><span style="width:57px"></span><div class="wh whw">Уровень</div><button class="ib" data-a="lib" style="font-size:18.2px;width:57px;padding:6.5px 0">💾</button></div><div class="wcols"><div class="wband"></div>
     <div class="wcol" data-w="0"><div class="wp"></div>${CEFR.map((t,i)=>`<div class="wi${i===wSel[0]?" on":""}">${t}</div>`).join("")}<div class="wp"></div></div>
     <div class="wcol" data-w="1"><div class="wp"></div>${DIFF.map((t,i)=>`<div class="wi${i===wSel[1]?" on":""}">${t}</div>`).join("")}<div class="wp"></div></div></div>
     <button class="next" data-a="wok">Готово</button></div>`;
   if(libOpen)h+=libHTML();
   if(renOpen)h+=renHTML();
+  if(remindOpen&&!menuOpen)h+=`<div class="rmd"><span>🔔 Прошло 5 дней: сохрани копию данных</span><button class="go" data-a="rmsv">Сохранить</button><button data-a="rmlt">Позже</button></div>`;
   document.getElementById("app").innerHTML=h;
   document.documentElement.style.overflow=(lvmOpen||libOpen||renOpen)?"hidden":"";
   if(lvmOpen)document.querySelectorAll(".wcol").forEach(c=>{const it=c.querySelectorAll(".wi")[wSel[+c.dataset.w]];if(it)c.scrollTop=it.offsetTop-(c.clientHeight-it.offsetHeight)/2});
@@ -7507,14 +7571,21 @@ function render(){
 document.addEventListener("click",e=>{
   if(lp){lp=false;return}if(Date.now()-lpT<400)return;const t=e.target.closest("[data-a],[data-i],[data-lib]");if(!t)return;
   if(t.dataset.lib!==undefined){openList(t.dataset.lib);return}
-  if(t.dataset.i!==undefined){D.cur=+t.dataset.i;pickOpen=false;resetB();sv();rc();render();return}
+  if(t.dataset.i!==undefined){D.cur=+t.dataset.i;resetB();sv();rc();render();return}
   const a=t.dataset.a,id=curId();
   if(a==="mic")mic();else if(a==="tr")tapR();else if(a==="star"&&id!=null)toggleStar(id);else if(a==="sp"&&id!=null)speak(gr(id),isPhrase(id));else if(a==="aud")audPlay();else if(a==="audgo")audGo();else if(a==="audno"){audI=null;render()}else if(a==="audoff"){const x=D.L[audI];if(x)delete audS()[sigFor(x.lv)];audI=null;clearTimeout(audT);sv();render()}else if(a==="aall"){const ks=D.order.filter(k=>D.L[k]&&D.L[k].fx&&vis(D.L[k]).length),all=ks.length&&ks.every(k=>audS()[sigFor(D.L[k].lv)]);ks.forEach(k=>{const g=sigFor(D.L[k].lv);if(all)delete audS()[g];else audS()[g]=1});audI=null;clearTimeout(audT);sv();render();audAuto()}
-  else if(a==="menu"){menuOpen=menuOpen?false:true;render()}
+  else if(a==="menu"){menuOpen=menuOpen?false:true;cbM="";render()}
+  else if(a==="bksv"){cbM="";menuOpen="b";render()}
+  else if(a==="bkrs"){cbM="";bkPick()}
+  else if(a==="bkph"){cbM="";bkSave("file")}
+  else if(a==="bkcl"){cbM="";bkSave("share")}
+  else if(a==="bkgo"){bkGo()}
+  else if(a==="rmsv"){try{localStorage.setItem("trainer-bks",String(Date.now()))}catch(e){}remindOpen=false;cbM="";menuOpen="b";render()}
+  else if(a==="rmlt"){try{localStorage.setItem("trainer-bks",String(Date.now()))}catch(e){}remindOpen=false;render()}
   else if(a==="mnuc"){menuOpen=false;render()}
   else if(a==="minst"){menuOpen="i";render()}
   else if(a==="mback"){menuOpen=true;render()}
-  else if(a==="lgen"||a==="lgel"){const v=a==="lgel"?"el":"en";menuOpen=false;if((v==="el")===GR){render();return}try{sv();localStorage.setItem("trainer-lang",v)}catch(e){}location.reload()}
+  else if(a==="lgen"||a==="lgel"){const v=a==="lgel"?"el":"en";if((v==="el")===GR)return;try{sv();localStorage.setItem("trainer-lang",v);localStorage.setItem("trainer-mo","1")}catch(e){}location.reload()}
   else if(a==="nx"){rc();render();audAuto()}
   else if(a==="hd"&&id!=null){D.hid.push(id);sv();rc();render();audAuto()}
   else if(a==="ed"&&id!=null){c.edit=true;render();setTimeout(()=>{const i=document.getElementById("ei");if(i){i.focus();i.select()}},0)}
