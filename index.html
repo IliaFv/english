@@ -7311,8 +7311,7 @@ function applyLib(res){
       sec.rows.forEach(x=>{const k=(x.r+"|"+x.g).toLowerCase();if(seen.has(k))return;seen.add(k);const id=aggAddW(x.r,x.g,null,null);if(x.h)D.libs.my.hid.push(id)});
       words+=sec.rows.length;lists++;
     }else{
-      const ex=Object.values(D.libs).find(l=>l.kind==="user"&&l.name.toLowerCase()===sec.name.toLowerCase());
-      if(ex)replaceUser(ex,sec);else createUser(sec);
+      createUser(sec);
       words+=sec.rows.length+sec.my.length;lists++;
     }
   }
@@ -7322,8 +7321,7 @@ function applyLib(res){
 }
 function libSummary(res){
   return res.secs.map(sec=>{
-    const ex=sec.kind==="user"&&Object.values(D.libs).some(l=>l.kind==="user"&&l.name.toLowerCase()===sec.name.toLowerCase());
-    const act=sec.kind==="ox"?"заменит указанные уровни":sec.kind==="my"?"добавит недостающие слова":ex?"заменит слова списка":"новый список";
+    const act=sec.kind==="ox"?"заменит указанные уровни":sec.kind==="my"?"добавит недостающие слова":"новый список"+(newName(sec.name,"")!==sec.name?" «"+esc(newName(sec.name,""))+"»":"");
     return "<b>"+esc(sec.name)+"</b> — "+sec.rows.length+(sec.my.length?" + "+sec.my.length+" своих":"")+" сл. · "+act;
   }).join("<br>");
 }
