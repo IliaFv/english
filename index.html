@@ -9,8 +9,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="English IF">
-<title>English IF</title>
+<meta name="apple-mobile-web-app-title" content="IF">
+<title>IF</title>
 <style>
 :root{--bg:#f6f4ef;--card:#fff;--tx:#1d2330;--mut:#6b7280;--ac:#1f5fbf;--ok:#1f8a4c;--no:#c0392b;--bd:#e3e0d8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--card:#1e232c;--tx:#eceef2;--mut:#98a0ae;--ac:#6ea3ff;--ok:#4cc27d;--no:#ef7a6c;--bd:#2c3340}}
@@ -6771,7 +6771,6 @@ DVD-диск | DVD
 let LANG="en";try{if(localStorage.getItem("trainer-lang")==="el")LANG="el"}catch(e){}
 const GR=LANG==="el";
 const LN=GR?{n:"Греческий",pe:"по-гречески",acc:"греческую",tr:"Греческий тренажёр",ph:"Ελληνικά",bcp:"el-GR",pfx:"el",code:"el"}:{n:"Английский",pe:"по-английски",acc:"английскую",tr:"Английский тренажёр",ph:"English",bcp:"en-US",pfx:"en",code:"en"};
-try{document.title=GR?"Greek IF":"English IF"}catch(e){}
 try{if(GR)document.body.classList.add("gk")}catch(e){}
 let menuOpen=false,noSv=false,cbM="",bkPend=null,remindOpen=false;
 try{if(localStorage.getItem("trainer-mo")==="1"){menuOpen=true;localStorage.setItem("trainer-mo","")}}catch(e){}
@@ -7386,27 +7385,48 @@ function delList(id){
   libDel=null;libAct=null;sv();render();
 }
 const BKK=["trainer-en-4","trainer-el-1"];
-async function saveFileUI(name,t,mime,title){
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent||"")||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const APPN="IF";
+const bkIDB=()=>new Promise((res,rej)=>{try{const q=indexedDB.open("trainer-bk",1);q.onupgradeneeded=()=>q.result.createObjectStore("h");q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}});
+const bkH=async(put,v)=>{const db=await bkIDB();return new Promise((res,rej)=>{const st=db.transaction("h",put?"readwrite":"readonly").objectStore("h"),r=put?st.put(v,"last"):st.get("last");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})};
+const bkW=async(h,t)=>{const w=await h.createWritable();await w.write(t);await w.close()};
+async function saveFileUI(name,t,mime,title,skipPicker){
   let f=null;try{f=new File([t],name,{type:mime})}catch(e){}
+  if(!IOS&&!skipPicker&&window.showSaveFilePicker){
+    try{const h=await window.showSaveFilePicker({suggestedName:name});await bkW(h,t);return"picker"}catch(e){if(e&&e.name==="AbortError")return"abort"}
+  }
   if(navigator.share&&f&&navigator.canShare&&navigator.canShare({files:[f]})){
     try{await navigator.share({files:[f],title:title});return"share"}catch(e){if(e&&e.name==="AbortError")return"abort"}
-  }
-  if(window.showSaveFilePicker){
-    try{const h=await window.showSaveFilePicker({suggestedName:name});const w=await h.createWritable();await w.write(t);await w.close();return"picker"}catch(e){if(e&&e.name==="AbortError")return"abort"}
   }
   try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},1500);return"download"}catch(e){}
   return"fail";
 }
-async function bkSave(){
+async function bkSave(mode){
   try{sv()}catch(e){}
   const data={};BKK.forEach(k=>{try{const v=localStorage.getItem(k);if(v)data[k]=v}catch(e){}});
   const t=JSON.stringify({app:"trainer-backup",v:1,date:new Date().toISOString(),lang:LANG,data});
-  const d=new Date(),ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-  const r=await saveFileUI("trainer-backup-"+ds+".json",t,"application/json","Копия данных");
-  if(r==="abort"){cbM="";render();return}
-  if(r==="fail"){cbM="Не удалось сохранить файл.";render();return}
-  try{localStorage.setItem("trainer-bk",String(Date.now()))}catch(e){}
-  remindOpen=false;cbM=r==="download"?"Файл сохранён в «Загрузки» ✅":"Готово ✅ Копия сохранена";render();
+  const name=APPN+(IOS?".txt":".json"),mime=IOS?"text/plain":"application/json";
+  const fin=m=>{try{localStorage.setItem("trainer-bk",String(Date.now()))}catch(e){}remindOpen=false;menuOpen=true;cbM=m;render()};
+  const back=()=>{cbM="";menuOpen=true;render()};
+  let skip=false;
+  if(!IOS&&window.showSaveFilePicker){
+    let prev=null;try{prev=JSON.parse(localStorage.getItem("trainer-bkn")||"null")}catch(e){}
+    if(!mode&&prev){menuOpen="o";render();return}
+    if(mode==="rep"){
+      try{const h=await bkH(false);if(h&&h.requestPermission&&(await h.requestPermission({mode:"readwrite"}))==="granted"){await bkW(h,t);fin("Файл заменён ✅");return}}catch(e){}
+    }
+    try{
+      const h=await window.showSaveFilePicker({suggestedName:name,types:[{description:APPN,accept:{"application/json":[".json"]}}]});
+      await bkW(h,t);
+      try{localStorage.setItem("trainer-bkn",JSON.stringify({n:h.name||name,d:Date.now()}))}catch(e){}
+      try{await bkH(true,h)}catch(e){}
+      fin("Готово ✅ Файл сохранён");return;
+    }catch(e){if(e&&e.name==="AbortError"){back();return}skip=true}
+  }
+  const r=await saveFileUI(name,t,mime,APPN,skip);
+  if(r==="abort"){back();return}
+  if(r==="fail"){cbM="Не удалось сохранить файл.";menuOpen=true;render();return}
+  fin(r==="download"?"Файл сохранён в «Загрузки» ✅":"Готово ✅ Копия сохранена");
 }
 function bkPick(){
   const i=document.createElement("input");i.type="file";i.accept=".json,application/json,text/plain";i.style.cssText="position:fixed;top:0;left:0;opacity:0;width:1px;height:1px";
@@ -7488,6 +7508,13 @@ function render(){
     <div style="font-size:21.6px;color:#f87171;margin:20px 0 8px;font-weight:600">Копия данных</div>
     <div style="display:flex;gap:10px"><button class="next" style="flex:1;width:auto;margin:0;padding:12px 6px;background:none;border:1px solid var(--bd);color:var(--tx);font-size:17px;font-weight:600" data-a="bkrs">Восстановить</button><button class="next" style="flex:1;width:auto;margin:0;padding:12px 6px;background:none;border:1px solid var(--bd);color:var(--tx);font-size:17px;font-weight:600" data-a="bksv">Сохранить всё</button></div>
     ${cbM?`<p class="hint" style="pointer-events:none;margin:10px 0 0">${esc(cbM)}</p>`:""}</div>`;
+  }else if(menuOpen==="o"){
+    const pv=(()=>{try{return JSON.parse(localStorage.getItem("trainer-bkn")||"null")}catch(e){return null}})(),pd=pv&&pv.d?new Date(pv.d).toLocaleDateString("ru-RU"):"";
+    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Такой файл уже существует</div>
+    <p class="hint" style="pointer-events:none;margin:0 0 8px">Копия «${esc(pv&&pv.n||APPN)}» уже сохранялась${pd?" ("+pd+")":""}. Заменить её или оставить оба файла?</p>
+    <button class="next" style="background:var(--ok)" data-a="bkrep">Заменить</button>
+    <button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="bkboth">Оставить оба</button>
+    <button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="mback">Отмена</button></div>`;
   }else if(menuOpen==="r"){
     const dt=bkPend&&bkPend.o.date?new Date(bkPend.o.date):null,ds=dt&&!isNaN(dt)?dt.toLocaleDateString("ru-RU"):"";
     h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Восстановить данные?</div>
@@ -7577,6 +7604,8 @@ document.addEventListener("click",e=>{
   if(a==="mic")mic();else if(a==="tr")tapR();else if(a==="star"&&id!=null)toggleStar(id);else if(a==="sp"&&id!=null)speak(gr(id),isPhrase(id));else if(a==="aud")audPlay();else if(a==="audgo")audGo();else if(a==="audno"){audI=null;render()}else if(a==="audoff"){const x=D.L[audI];if(x)delete audS()[sigFor(x.lv)];audI=null;clearTimeout(audT);sv();render()}else if(a==="aall"){const ks=D.order.filter(k=>D.L[k]&&D.L[k].fx&&vis(D.L[k]).length),all=ks.length&&ks.every(k=>audS()[sigFor(D.L[k].lv)]);ks.forEach(k=>{const g=sigFor(D.L[k].lv);if(all)delete audS()[g];else audS()[g]=1});audI=null;clearTimeout(audT);sv();render();audAuto()}
   else if(a==="menu"){menuOpen=menuOpen?false:true;cbM="";render()}
   else if(a==="bksv"){cbM="";bkSave()}
+  else if(a==="bkrep"){bkSave("rep")}
+  else if(a==="bkboth"){bkSave("both")}
   else if(a==="bkrs"){cbM="";bkPick()}
   else if(a==="bkgo"){bkGo()}
   else if(a==="rmsv"){try{localStorage.setItem("trainer-bks",String(Date.now()))}catch(e){}remindOpen=false;cbM="";menuOpen=true;render();bkSave()}

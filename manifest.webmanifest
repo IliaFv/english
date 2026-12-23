@@ -1,9 +1,7 @@
 {
-  "name": "English IF",
-  "short_name": "English IF",
-  "description": "Тренажёр английского: слова и фразы",
-  "lang": "ru",
-  "id": "./",
+  "name": "IF",
+  "short_name": "IF",
+  "description": "Тренажёр слов: английский и греческий",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -28,17 +26,5 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ],
-  "user_preferences": {
-    "color_scheme": {
-      "dark": {
-        "theme_color": "#14171d",
-        "background_color": "#14171d"
-      }
-    },
-    "color_scheme_dark": {
-      "theme_color": "#14171d",
-      "background_color": "#14171d"
-    }
-  }
+  ]
 }
