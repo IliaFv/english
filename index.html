@@ -6772,7 +6772,7 @@ let LANG="en";try{if(localStorage.getItem("trainer-lang")==="el")LANG="el"}catch
 const GR=LANG==="el";
 const LN=GR?{n:"Греческий",pe:"по-гречески",acc:"греческую",tr:"Греческий тренажёр",ph:"Ελληνικά",bcp:"el-GR",pfx:"el",code:"el"}:{n:"Английский",pe:"по-английски",acc:"английскую",tr:"Английский тренажёр",ph:"English",bcp:"en-US",pfx:"en",code:"en"};
 try{if(GR)document.body.classList.add("gk")}catch(e){}
-let menuOpen=false,noSv=false,cbM="",bkPend=null,remindOpen=false;
+let menuOpen=false,noSv=false,cbM="",bkPend=null,remindOpen=false,erOpen=false,rdOpen=false;
 try{if(localStorage.getItem("trainer-mo")==="1"){menuOpen=true;localStorage.setItem("trainer-mo","")}}catch(e){}
 try{const n=Date.now(),g=k=>+localStorage.getItem(k)||0;if(!g("trainer-bk0"))localStorage.setItem("trainer-bk0",String(n));remindOpen=n-Math.max(g("trainer-bk"),g("trainer-bks"),g("trainer-bk0"))>=5*864e5}catch(e){}
 let MY=6,NL=7,NLV=6;   // MY — уровень «Мои слова» активного списка (−1 у общего списка «Мои слова»), NLV — число обычных уровней, NL — уровней вместе с «Мои слова»
@@ -6846,7 +6846,7 @@ activate();
 const sv=()=>{if(noSv)return;try{if(D.S[key()])D.S[key()].cur=D.cur;localStorage.setItem(K,JSON.stringify(D,function(k,v){return this===D&&k==='L'?undefined:v}))}catch(e){}};
 let c,msg,mc,live=false,rec=null,delI=null,lt=null,lp=false,showH=false,hI=null,pickOpen=false,addOpen=false,showCW=false,cwI=null,aR="",aG="",aM="",bM="",bT=null,loadOpen=false,lT="",lRes=null,bShow="",cwBack=false,bulkOpen=false,bkT="",bkM="",bkOk=false,ordEdit=false,dirOpen=false,lvmOpen=false,wSel=[3,1],manOpen=false,manT="",manM="",libOpen=false,libAct=null,libDel=null,renOpen=null,renT="",renM="";
 const rc=()=>{c={att:0,done:false,show:false};msg="";mc=""};rc();
-let audI=null,audSig=null,audT=null,libMv=null;
+let audI=null,audSig=null,audT=null,libMv=null,libMw=null;
 const L=()=>D.L[D.cur],gr=id=>P[id].g,vis=l=>l.ids.filter(id=>P[id]&&!D.hid.includes(id));
 const cnt=l=>{const n={g:0,r:0};vis(l).forEach(id=>{if(l.res[id])n[l.res[id]]++});return n};
 const curId=()=>{const v=vis(L());if(c.id!=null&&v.includes(c.id))return c.id;const f=v.find(id=>!L().res[id]);if(f!=null)c.id=f;return f};
@@ -6986,7 +6986,19 @@ function tapR(){
   if(!c.done){L().res[id]="r";c.done=true;c.show=true;sv();say("","")}
   else if(!c.show){c.show=true;render()}
 }
-function saveEd(){const id=curId(),i=document.getElementById("ei");if(id==null||!i)return;const v=i.value.trim();if(v){P[id].g=v;sv()}c.edit=false;render()}
+function saveEd(){
+  const id=curId(),ie=document.getElementById("ei"),ir=document.getElementById("er");
+  if(id==null||!ie)return;
+  const g=ie.value.trim(),r=ir?ir.value.trim():P[id].r;
+  c.er=r;c.eg=g;
+  if(!r||!g){say("Заполни оба поля","no");return}
+  if(langBad(g)){say(langMsg(),"no");return}
+  const w=P[id];w.r=r;w.g=g;
+  if(w.p!=null&&D.libs[w.pl]){const o=D.libs[w.pl].W.find(x=>x.id===w.p);if(o){o.r=r;o.g=g}}
+  c.er=c.eg=null;c.edit=false;
+  if(mc==="no"&&(msg===langMsg()||msg==="Заполни оба поля")){msg="";mc=""}
+  sv();render();
+}
 function delL(){
   if(delI==null||!D.L[delI]||D.L[delI].fx)return;
   const lv=L().lv,wasCur=delI===D.cur,di=delI;
@@ -7101,9 +7113,29 @@ function putL(ids,label,my,lv){
   }
 }
 function shufA(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function mk(){
-  const l=L(),ids=vis(l).filter(id=>l.res[id]==="r");
-  if(!ids.length)return;
+// «Пройти урок заново» со сменой направления: слова перемешиваются, урок начинается с начала
+function redoDir(d){
+  rdOpen=false;
+  const old=L();
+  if(D.dir===d){old.res={};shufL(old);sv();rc();render();return}
+  const keepI=D.cur,fx=old.fx,ids=old.ids.slice(),label=String(old.n||"").replace(/^Урок \d+ · /,""),my=!!old.my,lv=old.lv;
+  setDir(d);
+  if(fx&&D.L[keepI])D.cur=keepI;else putL(ids,label,my,lv);
+  const l=L();l.res={};shufL(l);
+  if(D.S[key()])D.S[key()].cur=D.cur;
+  sv();rc();render();
+}
+// ошибки текущего урока; «новые» — те, что не входят в уже пройденные без ошибок уроки из ошибок этого уровня
+function errSets(){
+  const l=L(),all=vis(l).filter(id=>l.res[id]==="r"),cleared=new Set();
+  D.L.forEach(x=>{if(x!==l&&!x.fx&&x.lv===l.lv){const v=vis(x);if(v.length&&v.every(id=>x.res[id]==="g"))v.forEach(id=>cleared.add(id))}});
+  const nw=all.filter(id=>!cleared.has(id));
+  return{all,nw,ask:nw.length>0&&nw.length<all.length};
+}
+function mk(which){
+  const l=L(),e=errSets(),ids=(which==="new"?e.nw:e.all).slice();
+  erOpen=false;
+  if(!ids.length){render();return}
   shufA(ids);putL(ids,"❌ "+ids.length,!!l.my,l.lv);
   sv();rc();render();
 }
@@ -7144,6 +7176,7 @@ function autoTr(src){
 function addW(){
   const r=aR.trim(),g=aG.trim();
   if(!r||!g){aM="Заполни оба поля";render();return}
+  if(langBad(g)){aM=langMsg();render();return}
   const k=(r+"|"+g).toLowerCase();
   if(D.W.some(w=>(w.r+"|"+w.g).toLowerCase()===k)){aM="Это слово уже есть в этом списке";render();return}
   addMyWord(r,g);
@@ -7154,7 +7187,7 @@ function delW(id){
   dropWord(id);
   cwI=null;sv();rc();render();
 }
-const resetB=()=>{menuOpen=false;audI=null;dirOpen=false;ordEdit=false;loadOpen=false;lRes=null;lT="";bM="";bShow="";clearTimeout(bT)};
+const resetB=()=>{menuOpen=false;erOpen=false;rdOpen=false;audI=null;dirOpen=false;ordEdit=false;loadOpen=false;lRes=null;lT="";bM="";bShow="";clearTimeout(bT)};
 const OXN=6;   // у Oxford всегда 6 уровней
 // Библиотека целиком одним файлом: «@ Название списка», внутри строки «по-русски | по-английски»
 function libText(only){
@@ -7178,6 +7211,8 @@ function libText(only){
   return o.join("\n");
 }
 // Oxford: def — сочетание из колеса (A1–B2 и сложность), к нему относятся заголовки без указания сочетания; off — смещение номера строки
+function langBad(g){g=String(g||"");const gk=/[\u0370-\u03FF\u1F00-\u1FFF]/.test(g),lt=/[A-Za-z]/.test(g);return GR?(lt&&!gk&&/[a-z]/.test(g)):(gk&&!lt)}
+function langMsg(){return GR?"Это английские слова, а сейчас включён греческий режим. Переключи язык в меню (⋯) или добавь греческие слова.":"Это греческие слова, а сейчас включён английский режим. Переключи язык в меню (⋯) или добавь английские слова."}
 function orient(p){return p.length>=2&&!/[А-Яа-яЁё]/.test(p[0])&&/[А-Яа-яЁё]/.test(p[1])?[p[1],p[0]].concat(p.slice(2)):p}
 function parseBase(t,def,off){
   off=off||0;const rows=[];let cur=null,n=0;
@@ -7250,6 +7285,7 @@ function parseLib(t,fname){
       out.push({kind:"user",name:sec.name,rows:r.rows,my:r.my});n+=r.rows.length+r.my.length;
     }
   }
+  for(const sc of out){const bw=sc.rows.concat(sc.my||[]).find(x=>langBad(x.g));if(bw)return{err:langMsg()+" Например: «"+bw.r+" | "+bw.g+"»"}}
   if(!n)return{err:"В файле нет слов. Это точно копия из тренажёра или список «по-русски | "+LN.pe+"»?"};
   return{secs:out,n};
 }
@@ -7340,16 +7376,62 @@ async function shareLib(){
   render();
 }
 // ----- окна библиотеки -----
+const libCnt=lib=>lib.kind==="my"?lib.W.length:lib.W.filter(w=>w.pl!=="my").length;
+// слова добавляются в конец существующего списка новыми уровнями; прогресс прежних уровней сохраняется
+function appendUser(lib,rows){
+  const oldN=lib.nlv,K=Math.max(1,Math.ceil(rows.length/CH)),newN=oldN+K,hid=(lib.hid||[]).slice();
+  const my=lib.W.filter(w=>w.lv===oldN),reg=lib.W.filter(w=>w.lv!==oldN),add=[];
+  rows.forEach((x,i)=>{const wid=D.nid++;add.push({id:wid,r:x.r,g:x.g,lv:oldN+Math.floor(i/CH)});if(x.h)hid.push(wid)});
+  my.forEach(w=>{w.lv=newN});
+  lib.W=reg.concat(add,my);lib.hid=hid;lib.nlv=newN;
+  Object.values(lib.S||{}).forEach(o=>{
+    const old=o.L,fresh=[];
+    for(let i=oldN;i<newN;i++)fresh.push({n:"",ids:add.filter(w=>w.lv===i).map(w=>w.id),res:{},fx:true,lv:i});
+    const myL=old[oldN];if(myL)myL.lv=newN;
+    old.slice(oldN+1).forEach(x=>{if(x.lv===oldN)x.lv=newN});
+    o.L=old.slice(0,oldN).concat(fresh,myL?[myL]:[],old.slice(oldN+1));
+    if(o.cur>=oldN)o.cur+=K;
+  });
+  let ord=Array.isArray(lib.order)?lib.order.slice():null;
+  if(ord){const mi=ord.indexOf(oldN);if(mi>=0){const nw=[];for(let i=oldN;i<newN;i++)nw.push(i);ord[mi]=newN;ord.splice(mi,0,...nw)}else ord=null}
+  lib.order=ord;
+}
+// «Переместить слова»: всё из «Мои слова» переходит в новый «Список МС» или в выбранный список и из «Мои слова» удаляется
+function moveMy(tid){
+  const my=D.libs.my;
+  libMw=null;libAct=null;
+  if(!my||!my.W.length){bM="В «Мои слова» нет слов";bShow="";render();return}
+  const tgt=tid?D.libs[tid]:null;
+  if(tid&&(!tgt||tgt.kind!=="user")){render();return}
+  const hs=new Set(my.hid||[]),rows=my.W.map(w=>({r:w.r,g:w.g,h:hs.has(w.id)})),n=rows.length;
+  my.W.forEach(w=>{
+    if(w.p!=null&&D.libs[w.pl]){const o=D.libs[w.pl],pw=o.W.find(x=>x.id===w.p);if(pw&&pw.pl==="my")libDrop(o,pw.id);else if(pw){delete pw.p;delete pw.pl}}
+  });
+  Object.assign(my,{W:[],hid:[],S:{},order:null,nlv:1});
+  let name;
+  if(tgt){appendUser(tgt,rows);name=tgt.name}
+  else{const id=createUser({name:"Список МС",rows,my:[]});name=D.libs[id].name}
+  D.ls=D.libs[D.ls]?D.ls:FB();enterList();activate();
+  bM="Готово ✅ · перемещено слов: "+n+" → «"+name+"»";bShow="";
+  rc();sv();render();
+}
 function libHTML(){
   const rows=D.lorder.map(id=>{
     const lib=D.libs[id],user=lib.kind==="user";
-    if(libMv)return `<div class="les rw${id===libMv?" on":""}" data-lk="${id}" style="cursor:default"><span><b${lib.kind!=="user"||/^\s*мои слова\s*$/i.test(lib.name)?' style="color:var(--ac)"':""}>${esc(lib.name)}</b></span><span style="display:flex;align-items:center;gap:10px"><span class="cnt">${lib.W.length}</span>${id===libMv?'<span class="hnd">≡</span>':""}</span></div>`;
-    let h=`<button class="les lib-r${id===D.ls?" on":""}${user||lib.kind==="my"?" libr":""}" data-lib="${id}"><span><b${lib.kind!=="user"||/^\s*мои слова\s*$/i.test(lib.name)?' style="color:var(--ac)"':""}>${esc(lib.name)}</b></span><span class="cnt">${lib.W.length}</span></button>`;
-    if(libAct===id)h+=`<div class="dl"><span>«${esc(lib.name)}»</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="no" data-a="lmv">Переместить</button> ${lib.kind==="user"?'<button class="no" data-a="lrn">Переименовать</button> ':""}<button class="yes" data-a="ldl">Удалить</button></span></div>`;
+    if(libMv)return `<div class="les rw${id===libMv?" on":""}" data-lk="${id}" style="cursor:default"><span><b${lib.kind!=="user"||/^\s*мои слова\s*$/i.test(lib.name)?' style="color:var(--ac)"':""}>${esc(lib.name)}</b></span><span style="display:flex;align-items:center;gap:10px"><span class="cnt">${libCnt(lib)}</span>${id===libMv?'<span class="hnd">≡</span>':""}</span></div>`;
+    let h=`<button class="les lib-r${id===D.ls?" on":""}${user||lib.kind==="my"?" libr":""}" data-lib="${id}"><span><b${lib.kind!=="user"||/^\s*мои слова\s*$/i.test(lib.name)?' style="color:var(--ac)"':""}>${esc(lib.name)}</b></span><span class="cnt">${libCnt(lib)}</span></button>`;
+    if(libAct===id)h+=`<div class="dl"><span>«${esc(lib.name)}»</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="no" data-a="lmv">Переместить</button> ${lib.kind==="my"?'<button class="no" data-a="lmw">Переместить слова</button> ':""}${lib.kind==="user"?'<button class="no" data-a="lrn">Переименовать</button> ':""}<button class="yes" data-a="ldl">Удалить</button></span></div>`;
+    if(libMw&&lib.kind==="my"){
+      const n=lib.W.length;
+      if(libMw==="l"){
+        const us=D.lorder.filter(x=>D.libs[x]&&D.libs[x].kind==="user");
+        h+=`<div class="dl" style="display:block"><div style="margin-bottom:8px">Выбери список, куда добавить слова (${n})</div>${us.length?us.map(x=>`<button class="les" data-a="mwl" data-w="${x}"><span><b>${esc(D.libs[x].name)}</b></span><span class="cnt">${libCnt(D.libs[x])}</span></button>`).join(""):'<p class="hint" style="pointer-events:none">Своих списков пока нет.</p>'}<button class="no" data-a="mwb">Назад</button></div>`;
+      }else h+=`<div class="dl"><span>Переместить слова из «${esc(lib.name)}» (${n})</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="no" data-a="mwn">Создать новый список</button> <button class="no" data-a="mwe">Добавить к существующему</button> <button class="no" data-a="mwx">Отмена</button></span></div>`;
+    }
     if(libDel===id)h+=`<div class="dl"><span>${lib.kind==="my"?"Удалить «"+esc(lib.name)+"»? Слова со звёздочкой и «база моих слов» в других списках тоже исчезнут.":"Удалить «"+esc(lib.name)+"» и все её слова?"}</span><span><button class="no" data-a="lnx">Нет</button> <button class="yes" data-a="ldy">Удалить</button></span></div>`;
     return h;
   }).join("");
-  return `<div class="wdim" data-a="libx"></div><div class="ws" style="max-height:84vh;overflow-y:auto"><div class="whr"><button class="ib" data-a="bl2">Загрузить</button><div class="wh whw" style="font-size:22px">Библиотека</div><button class="ib" data-a="lsv">Сохранить</button></div>
+  return `<div class="wdim" data-a="libx"></div><div class="ws" style="max-height:84vh;overflow-y:auto"><div class="whr" style="margin-bottom:17px"><button class="ib" data-a="bl2">Загрузить</button><div class="wh whw" style="font-size:22px">Библиотека</div><button class="ib" data-a="lsv">Сохранить</button></div>
   ${bM?`<div class="fb ${/^(Скопировано|Готово|Файл)/.test(bM)?"ok":"no"}" style="font-size:15px;margin:0 0 8px">${esc(bM)}</div>`:""}${bShow?`<textarea readonly class="ei" rows="6" style="font-size:13px;text-align:left;margin-bottom:8px">${esc(bShow)}</textarea>`:""}
   ${rows}<p class="hint" style="pointer-events:none;margin:6px 0 8px">${libMv?`Тяни «${esc(D.libs[libMv].name)}» за ≡ вверх или вниз, потом нажми «Готово».`:"Удерживай свой список, чтобы переместить, переименовать или удалить."}</p>
   ${libMv?'<button class="next" data-a="lmvx">Готово</button>':'<button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px" data-a="libx">Закрыть</button>'}</div>`;
@@ -7361,7 +7443,7 @@ function renHTML(){
   <div class="eb"><button data-a="rnx">Отмена</button><button class="sv" data-a="rnk">Готово</button></div></div>`;
 }
 function openList(id){
-  lvmOpen=false;libAct=null;libDel=null;resetB();
+  lvmOpen=false;libAct=null;libDel=null;libMw=null;resetB();
   if(id!==D.ls)setList(id);
   render();
 }
@@ -7467,6 +7549,7 @@ function pickFile(){
 function bulkAdd(){
   const lines=String(bkT).replace(/\r/g,"").split("\n"),bad=[];let add=0,dup=0;
   const seen=new Set(D.W.map(w=>(w.r+"|"+w.g).toLowerCase()));
+  if(lines.map(x=>x.trim()).filter(Boolean).map(t=>orient(t.split("|").map(x=>x.trim()))).some(q=>q.length===2&&q[1]&&langBad(q[1]))){bkM=langMsg();bkOk=false;render();return}
   lines.forEach(raw=>{
     const t=raw.trim();if(!t)return;
     const q=orient(t.split("|").map(x=>x.trim()));
@@ -7496,8 +7579,20 @@ function render(){
   const bar=(pen,hide,sid,nb)=>`<div class="bar"><div class="lg">${starBtn(sid,pen)}<button class="ib" data-a="ed"${pen?"":' style="visibility:hidden"'}>✏️</button><button class="ib add" data-a="add"${pen?"":' style="visibility:hidden"'}>+</button>${nb?"":`<button class="ib" data-a="bulk"${pen?"":' style="visibility:hidden"'}>📋</button>`}</div>${hide?'<button class="ib" data-a="hd">Скрыть</button>':"<span></span>"}</div>`;
   let h=`<div class="top">${GR?'<div class="gkb"><i class="gl"></i><i class="gm"></i><i class="gr"></i></div>':""}<button class="mnu" data-a="menu" aria-label="Меню"><i></i><i></i><i></i></button><button class="tt" data-a="tl">${lvt(l)}</button>${isOx()?`<button class="lvbtn" data-a="lvm">${CEFR[D.lvl.c]}<span class="lvd">${DIFF[D.lvl.d]}</span></button>`:`<button class="lvbtn lvname" data-a="lib">${esc(AL.name)}</button>`}</div>
   <div class="chips"><button class="chip g" data-a="mg">✅ ${n.g}</button><button class="chip r" data-a="mr">❌ ${n.r}</button><span class="tr"><span class="hint">${n.g+n.r} из ${tot}</span><button class="chip sf ${sh?"arm":"shb"}" data-a="sh">${sh?"Сбросить всё?":"🔀"}</button></span></div>`;
-  if(menuOpen==="i"){
-    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:24px;padding:14px 4px 10px">Инструкция</div><ol class="ins"><li>Долгое нажатие на слово «Уровни» в подменю «Уровни» меняет направление перевода.</li><li>Нажми на 🎤 и скажи перевод вслух: на каждое слово даётся 3 попытки. Если не знаешь — нажми на слово: откроется перевод, а слово попадёт в ошибки. В случаях, когда микрофон не может распознать речь, слово можно внести вручную.</li><li>Нажми на ❌ — создастся новый урок из ошибок.</li><li>Кнопка 🔀 — сброс всех уроков (и перемешивает слова на этом уровне).</li><li>Кнопка «+» — добавить слово (оно попадёт в «Мои слова»).</li><li>Кнопка 📋 — добавить слова списком (они попадут в «Мои слова»).</li><li>Кнопка ✏️ — исправить перевод.</li><li>Кнопка ${starSvg(false)} — слово попадает в список «Мои слова».</li><li>Кнопка «Скрыть» — слово попадает в список скрытых (под уроками). Долгим нажатием на слово в этом списке его можно вернуть или удалить окончательно.</li><li>В режиме перевода иностранный → русский в подменю «Уровни» кнопка 📢 переводит иностранные слова в режим озвучки. При долгом нажатии на уровень его можно перевести в обычный уровень и наоборот.</li><li>В «Библиотеке» кнопка «Сохранить» сохраняет текущий список в выбранное место, а кнопка «Загрузить» загружает выбранный файл. Файл должен быть в формате txt: одна пара на одной строке, порядок любой — русское слово | перевод или перевод | русское слово.</li><li>В «Библиотеке» долгим нажатием на список его можно удалить или переместить выше или ниже. Кнопка «Библиотека» находится в подменю «Уровни», а в списке Oxford — справа вверху в виде кнопки 💾.</li></ol><button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:20px;margin-top:8px" data-a="mback">Назад</button></div>`;
+  if(erOpen){
+    const e=errSets();
+    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Урок из ошибок</div>
+    <button class="les" data-a="ern"><span><b>Из новых ошибок</b></span><span class="cnt">${e.nw.length}</span></button>
+    <button class="les" data-a="era"><span><b>Из всех ошибок</b></span><span class="cnt">${e.all.length}</span></button>
+    <button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px;margin-top:8px" data-a="erx">Закрыть</button></div>`;
+  }else if(rdOpen){
+    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Порядок перевода</div>
+    <button class="les${D.dir==="ru"?" on":""}" data-a="rdr"><span><b>Русский → ${LN.n}</b></span><span>${D.dir==="ru"?"✓":""}</span></button>
+    <button class="les${D.dir==="gr"?" on":""}" data-a="rdg"><span><b>${LN.n} → Русский</b></span><span>${D.dir==="gr"?"✓":""}</span></button>
+    <p class="hint" style="pointer-events:none;margin:4px 0 0">Слова урока перемешаются, урок начнётся заново.</p>
+    <button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px;margin-top:8px" data-a="rdx">Закрыть</button></div>`;
+  }else if(menuOpen==="i"){
+    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:24px;padding:14px 4px 10px">Инструкция</div><ol class="ins"><li>Долгое нажатие на слово «Уровни» в подменю «Уровни» меняет направление перевода.</li><li>Нажми на 🎤 и скажи перевод вслух: на каждое слово даётся 3 попытки. Если не знаешь — нажми на слово: откроется перевод, а слово попадёт в ошибки. В случаях, когда микрофон не может распознать речь, слово можно внести вручную.</li><li>Нажми на ❌ — создастся новый урок из ошибок. Если часть ошибок уже исправлена в пройденном без ошибок уроке из ошибок, приложение предложит выбрать: урок «из новых ошибок» или «из всех ошибок».</li><li>Кнопка 🔀 — сброс всех уроков (и перемешивает слова на этом уровне).</li><li>Когда урок пройден, кнопка «Пройти урок заново» перемешивает слова. Долгое нажатие на неё открывает смену направления перевода (слова тоже перемешаются). Под кнопкой написано текущее направление.</li><li>Кнопка «+» — добавить слово (оно попадёт в «Мои слова»).</li><li>Кнопка 📋 — добавить слова списком (они попадут в «Мои слова»).</li><li>Кнопка ✏️ — исправить слово: можно изменить и русское, и иностранное.</li><li>Кнопка ${starSvg(false)} — слово попадает в список «Мои слова».</li><li>Кнопка «Скрыть» — слово попадает в список скрытых (под уроками). Долгим нажатием на слово в этом списке его можно вернуть или удалить окончательно.</li><li>В режиме перевода иностранный → русский в подменю «Уровни» кнопка 📢 переводит иностранные слова в режим озвучки. При долгом нажатии на уровень его можно перевести в обычный уровень и наоборот.</li><li>В «Библиотеке» кнопка «Сохранить» сохраняет текущий список в выбранное место, а кнопка «Загрузить» загружает выбранный файл. Файл должен быть в формате txt: одна пара на одной строке, порядок любой — русское слово | перевод или перевод | русское слово.</li><li>В «Библиотеке» долгим нажатием на список его можно удалить или переместить выше или ниже. Кнопка «Библиотека» находится в подменю «Уровни», а в списке Oxford — справа вверху в виде кнопки 💾. Долгое нажатие на «Мои слова» добавляет кнопку «Переместить слова»: слова переносятся в новый список «Список МС» или в выбранный список и удаляются из «Мои слова».</li></ol><button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:20px;margin-top:8px" data-a="mback">Назад</button></div>`;
   }else if(menuOpen===true){
     h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Меню</div>
     <p class="hint" style="pointer-events:none;margin:0 0 8px">Язык изучения</p>
@@ -7547,9 +7642,9 @@ function render(){
     <div class="eb"><button data-a="lbk">Назад</button><button class="sv" data-a="lap">Загрузить</button></div></div>`;
   }else if(pickOpen&&loadOpen){
     h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Загрузить в библиотеку</div>
-    <p class="hint" style="pointer-events:none">Выбери файл с библиотекой или обычный список «по-русски | ${LN.pe}» (он станет новым списком), либо вставь текст в поле ниже.</p>
+    <p class="hint" style="pointer-events:none">Выбери файл, чтобы загрузить в библиотеку, либо вставь текст в поле ниже по примеру.</p>
     <button class="next" data-a="lfile" style="margin-bottom:10px">Выбрать файл</button>
-    <textarea id="lt" class="ei" rows="9" placeholder="# Уровень 1&#10;Хлеб | Bread" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:15px;text-align:left;font-family:inherit">${esc(lT)}</textarea>
+    <textarea id="lt" class="ei" rows="9" placeholder="${GR?"хлеб | ψωμί":"хлеб | bread"}" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:15px;text-align:left;font-family:inherit">${esc(lT)}</textarea>
     <div class="fb no" style="font-size:16px">${esc(bM)}</div>
     <div class="eb"><button data-a="lc">Отмена</button><button data-a="lpst">Вставить</button><button class="sv" data-a="lck">Проверить</button></div></div>`;
   }else if(pickOpen){
@@ -7561,11 +7656,11 @@ function render(){
     '<p class="hint" style="pointer-events:none;margin-top:4px">'+(ordEdit?"Тяни «Мои слова» за ≡ вверх или вниз, потом нажми «Готово».":"Удерживай «Мои слова», чтобы переместить их в списке.")+'</p>'+
     (ordEdit?`<button class="next" data-a="ordx" style="margin-top:8px">Готово</button>`:`<button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px;margin-top:8px" data-a="pc">Закрыть</button>`)+`</div>`;
   }else if(id==null){
-    h+=`<div class="card">${bar(false,false)}<div class="ru" style="cursor:default">${tot?"Урок пройден 🎉":(l.lv===MY||AL.kind==="my"?"Пока нет своих слов":"Здесь нет слов")}</div>${tot?'<button class="next" data-a="redo" style="margin-top:10px">Пройти урок заново</button>':""}<p class="hint">${tot?"Нажми на ❌ сверху, чтобы создать новый урок из ошибок.":(l.lv===MY||AL.kind==="my"?"Нажми на русское слово в любом списке, затем на «+» или звёздочку, и слово добавится сюда.":"")}</p></div>`;
+    h+=`<div class="card">${bar(false,false)}<div class="ru" style="cursor:default">${tot?"Урок пройден 🎉":(l.lv===MY||AL.kind==="my"?"Пока нет своих слов":"Здесь нет слов")}</div>${tot?`<button class="next rdl" data-a="redo" style="margin-top:10px">Пройти урок заново</button><p class="hint" style="pointer-events:none;margin:6px 0 0">${D.dir==="ru"?"Русский → "+LN.n:LN.n+" → Русский"}</p>`:""}<p class="hint">${tot?"Нажми на ❌ сверху, чтобы создать новый урок из ошибок.":(l.lv===MY||AL.kind==="my"?"Нажми на русское слово в любом списке, затем на «+» или звёздочку, и слово добавится сюда.":"")}</p></div>`;
   }else{
     h+=`<div class="card">${aon&&!c.show?'<div class="bar" style="align-items:center"><div style="margin-left:28px;width:59px;display:flex;justify-content:center"><button class="ib" data-a="tr" style="height:30px;padding:0 10px;white-space:nowrap">не знаю</button></div><button class="ib" data-a="hd" style="height:30px">Скрыть</button></div>':D.dir==="gr"&&!c.show&&!aon?'<div class="bar" style="align-items:center"><div class="lg"><button class="mp" data-a="sp">📢</button></div><button class="ib" data-a="hd">Скрыть</button></div>':bar(c.show&&!c.edit,true,id,D.dir==="gr")}
-    <div class="row2">${aon&&!c.show?`<div class="mcol" style="margin-left:28px"><button class="rb" data-a="aud" ${!c.done&&c.att>=3?"disabled":""}>📢</button><div class="at">${atx()}</div></div>`:""}<div class="lf">${aon&&!c.show?"":D.dir==="gr"&&c.show?`<div class="ru" style="cursor:default"><button class="gbtn" data-a="sp">${esc(gr(id))}</button></div>`:`<div class="ru" data-a="tr">${esc(D.dir==="gr"?gr(id):P[id].r)}</div>`}
-    <div class="gk">${c.edit?`<input id="ei" class="ei" value="${esc(gr(id)).replace(/"/g,"&quot;")}" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="eb"><button data-a="ec">Отмена</button><button class="sv" data-a="es">Сохранить</button></div>`:c.show?(D.dir==="gr"?`<span style="display:inline-block;font-size:26px;font-weight:600;padding:10px 4px;max-width:100%;word-break:break-word;user-select:none;-webkit-user-select:none">${esc(P[id].r)}</span>`:`<button class="gbtn" data-a="sp">${esc(gr(id))}</button>`):(aon?"":'<span class="hint">нажми на фразу, если не знаешь</span>')}</div>
+    <div class="row2">${aon&&!c.show?`<div class="mcol" style="margin-left:28px"><button class="rb" data-a="aud" ${!c.done&&c.att>=3?"disabled":""}>📢</button><div class="at">${atx()}</div></div>`:""}<div class="lf">${c.edit?`<input id="er" class="ei" lang="ru" value="${ea(c.er!=null?c.er:P[id].r)}" autocomplete="off" spellcheck="false" style="margin-bottom:8px">`:aon&&!c.show?"":D.dir==="gr"&&c.show?`<div class="ru" style="cursor:default"><button class="gbtn" data-a="sp">${esc(gr(id))}</button></div>`:`<div class="ru" data-a="tr">${esc(D.dir==="gr"?gr(id):P[id].r)}</div>`}
+    <div class="gk">${c.edit?`<input id="ei" class="ei" lang="${LN.code}" value="${ea(c.eg!=null?c.eg:gr(id))}" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="eb"><button data-a="ec">Отмена</button><button class="sv" data-a="es">Сохранить</button></div>`:c.show?(D.dir==="gr"?`<span style="display:inline-block;font-size:26px;font-weight:600;padding:10px 4px;max-width:100%;word-break:break-word;user-select:none;-webkit-user-select:none">${esc(P[id].r)}</span>`:`<button class="gbtn" data-a="sp">${esc(gr(id))}</button>`):(aon?"":'<span class="hint">нажми на фразу, если не знаешь</span>')}</div>
     </div>${c.nos&&!c.done&&c.att<3?'<button class="mnl" data-a="man">внести вручную</button>':""}<div class="mcol"><button class="rb ${live?"live":""}" data-a="mic" ${!c.done&&c.att>=3?"disabled":""}>🎤</button><div class="at">${(c.done&&(L().res[id]==="r"||!c.att))?"&nbsp;":(c.done?c.att:Math.min(c.att+1,3))+" из 3"}</div></div></div>
     <div class="fb ${mc}">${esc(msg)}</div>
     ${c.done?'<button class="next" data-a="nx">Далее →</button>':""}</div>`;
@@ -7615,18 +7710,26 @@ document.addEventListener("click",e=>{
   else if(a==="nx"){rc();render();audAuto()}
   else if(a==="hd"&&id!=null){D.hid.push(id);sv();rc();render();audAuto()}
   else if(a==="ed"&&id!=null){c.edit=true;render();setTimeout(()=>{const i=document.getElementById("ei");if(i){i.focus();i.select()}},0)}
-  else if(a==="ec"){c.edit=false;render()}else if(a==="es")saveEd();
-  else if(a==="mr")mk();
+  else if(a==="ec"){c.edit=false;c.er=c.eg=null;if(mc==="no"&&(msg===langMsg()||msg==="Заполни оба поля")){msg="";mc=""}render()}else if(a==="es")saveEd();
+  else if(a==="mr"){const e=errSets();if(e.ask){erOpen=true;render()}else mk("all")}
   else if(a==="tl"){pickOpen=!pickOpen;resetB();addOpen=false;showCW=false;cwI=null;render()}
   else if(a==="pc"){pickOpen=false;resetB();render()}
   else if(a==="bs")shareLib();
-  else if(a==="lib"){lvmOpen=false;libOpen=true;libMv=null;libAct=null;libDel=null;bM="";bShow="";render()}
-  else if(a==="libx"){libOpen=false;libMv=null;libAct=null;libDel=null;bM="";bShow="";render()}
+  else if(a==="lib"){lvmOpen=false;libOpen=true;libMv=null;libMw=null;libAct=null;libDel=null;bM="";bShow="";render()}
+  else if(a==="libx"){libOpen=false;libMv=null;libMw=null;libAct=null;libDel=null;bM="";bShow="";render()}
   else if(a==="bl2"){libOpen=false;pickOpen=true;loadOpen=true;lRes=null;bM="";bShow="";render()}
   else if(a==="lsv")shareLib();
   else if(a==="lrn"){const lib=D.libs[libAct];if(lib){renOpen=libAct;renT=lib.name;renM="";libOpen=false;libAct=null;render();setTimeout(()=>{const i=document.getElementById("rn");if(i){i.focus();i.select()}},0)}}
   else if(a==="ldl"){libDel=libAct;libAct=null;render()}else if(a==="lmv"){libMv=libAct;libAct=null;render()}else if(a==="lmvx"){libMv=null;render()}
   else if(a==="lnx"){libDel=null;render()}
+  else if(a==="lmw"){libMw="m";libAct=null;render()}
+  else if(a==="rdr"){redoDir("ru")}else if(a==="rdg"){redoDir("gr")}else if(a==="rdx"){rdOpen=false;render()}
+  else if(a==="ern"){mk("new")}else if(a==="era"){mk("all")}else if(a==="erx"){erOpen=false;render()}
+  else if(a==="mwx"){libMw=null;render()}
+  else if(a==="mwb"){libMw="m";render()}
+  else if(a==="mwn"){moveMy(null)}
+  else if(a==="mwe"){libMw="l";render()}
+  else if(a==="mwl"){moveMy(t.dataset.w)}
   else if(a==="ldy"&&libDel)delList(libDel);
   else if(a==="rnx"){renOpen=null;libOpen=true;render()}
   else if(a==="rnk")renCheck();
@@ -7664,7 +7767,7 @@ document.addEventListener("click",e=>{
   else if(a==="hret"&&hI!=null){D.hid=D.hid.filter(x=>x!==hI);hI=null;sv();render()}
   else if(a==="hdel"&&hI!=null){const x=hI;hI=null;delW(x)}
   else if(a==="hno"){hI=null;render()}
-  else if(a==="sh"){if(sh)shuf();else{sh=true;render();clearTimeout(st);st=setTimeout(()=>{sh=false;render()},3000)}}else if(a==="mg")shufNow();else if(a==="redo"){L().res={};sv();rc();render()}
+  else if(a==="sh"){if(sh)shuf();else{sh=true;render();clearTimeout(st);st=setTimeout(()=>{sh=false;render()},3000)}}else if(a==="mg")shufNow();else if(a==="redo"){const l=L();l.res={};shufL(l);sv();rc();render()}
 });
 document.addEventListener("scroll",e=>{
   const c=e.target;if(!c||!c.classList||!c.classList.contains("wcol"))return;
@@ -7711,6 +7814,7 @@ let lx=0,ly=0,lpT=0,mvd=false;
 function lpOpen(b){
   lp=true;lpT=Date.now();
   if(b.classList.contains("libr")){libAct=b.dataset.lib;libDel=null}
+  else if(b.classList.contains("rdl"))rdOpen=true;
   else if(b.classList.contains("dirt"))dirOpen=true;
   else if(b.classList.contains("lvr"))ordEdit=true;
   else if(b.classList.contains("les")){const x=D.L[+b.dataset.i];if(pickOpen&&x&&x.fx&&D.dir==="gr")audI=+b.dataset.i;else delI=+b.dataset.i}
@@ -7720,7 +7824,7 @@ function lpOpen(b){
   render();
 }
 function lpTarget(t){
-  const b=t.closest&&t.closest(".les,.hp,.add,.dirt,.libr");if(!b)return null;
+  const b=t.closest&&t.closest(".les,.hp,.add,.dirt,.libr,.rdl");if(!b)return null;
   if(b.classList.contains("lvr")||b.classList.contains("dirt")||b.classList.contains("libr"))return b;
   if(b.classList.contains("les")){const x=D.L[+b.dataset.i];if(!x||(x.fx&&!(D.dir==="gr"&&pickOpen&&b.closest(".card"))))return null}
   return b;
