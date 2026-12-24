@@ -6775,7 +6775,7 @@ let LANG="en";try{if(localStorage.getItem("trainer-lang")==="el")LANG="el"}catch
 const GR=LANG==="el";
 const LN=GR?{n:"Греческий",pe:"по-гречески",acc:"греческую",tr:"Греческий тренажёр",ph:"Ελληνικά",bcp:"el-GR",pfx:"el",code:"el"}:{n:"Английский",pe:"по-английски",acc:"английскую",tr:"Английский тренажёр",ph:"English",bcp:"en-US",pfx:"en",code:"en"};
 try{if(GR)document.body.classList.add("gk")}catch(e){}
-let pctI=null,pcT=null,menuOpen=false,noSv=false,cbM="",bkPend=null,remindOpen=false,erOpen=false,rdOpen=false;
+let lpI=null,pctI=null,pcT=null,menuOpen=false,noSv=false,cbM="",bkPend=null,remindOpen=false,erOpen=false,rdOpen=false;
 try{if(localStorage.getItem("trainer-mo")==="1"){menuOpen=true;localStorage.setItem("trainer-mo","")}}catch(e){}
 try{const n=Date.now(),g=k=>+localStorage.getItem(k)||0;if(!g("trainer-bk0"))localStorage.setItem("trainer-bk0",String(n));remindOpen=n-Math.max(g("trainer-bk"),g("trainer-bks"),g("trainer-bk0"))>=5*864e5}catch(e){}
 let MY=6,NL=7,NLV=6;   // MY — уровень «Мои слова» активного списка (−1 у общего списка «Мои слова»), NLV — число обычных уровней, NL — уровней вместе с «Мои слова»
@@ -7099,11 +7099,11 @@ function shuf(){
   D.L=D.L.filter(x=>x.fx||x.lv!==lv);D.S[key()].L=D.L;
   D.L[lv]=f;D.cur=lv;delI=null;sv();rc();render();
 }
-function putL(ids,label,my,lv){
+function putL(ids,label,my,lv,dir){
   const key=a=>a.slice().sort((x,y)=>x-y).join(","),k=key(ids),dups=[];
-  D.L.forEach((x,i)=>{if(!x.fx&&key(vis(x))===k)dups.push(i)});
+  D.L.forEach((x,i)=>{if(!x.fx&&key(vis(x))===k&&(x.dir||"")===(dir||""))dups.push(i)});
   delI=null;
-  const mkL=num=>{const o={n:"Урок "+num+" · "+label,ids,res:{},lv};if(my)o.my=true;return o};
+  const mkL=num=>{const o={n:"Урок "+num+" · "+label,ids,res:{},lv};if(my)o.my=true;if(dir)o.dir=dir;return o};
   if(dups.length){
     const p=dups[0],m=/^Урок (\d+)/.exec(D.L[p].n);
     D.L[p]=mkL(m?m[1]:String(p+1));
@@ -7116,12 +7116,12 @@ function putL(ids,label,my,lv){
   }
 }
 function shufA(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-// «Пройти урок заново» со сменой направления только у этого урока: слова перемешиваются, урок начинается заново
-function redoDir(){
-  rdOpen=false;
-  const l=L();
-  if(l.dir==="ru")delete l.dir;else if(D.dir==="gr")l.dir="ru";
-  l.res={};l.pd=false;shufL(l);sv();rc();render();
+// смена направления перевода у одного урока (долгое нажатие на урок): слова перемешиваются, урок начинается заново
+function lessonDir(i){
+  const l=D.L[i];lpI=null;
+  if(!l||D.dir!=="gr"){render();return}
+  if(l.dir==="ru")delete l.dir;else l.dir="ru";
+  D.cur=i;l.res={};l.pd=false;shufL(l);sv();rc();render();
 }
 // ошибки текущего урока; «новые» — те, что не входят в уже пройденные без ошибок уроки из ошибок этого уровня
 function errSets(){
@@ -7134,7 +7134,7 @@ function mk(which){
   const l=L(),e=errSets(),ids=(which==="new"?e.nw:e.all).slice();
   erOpen=false;
   if(!ids.length){render();return}
-  shufA(ids);putL(ids,"❌ "+ids.length,!!l.my,l.lv);
+  shufA(ids);putL(ids,"❌ "+ids.length,!!l.my,l.lv,l.dir);
   sv();rc();render();
 }
 // автоперевод при добавлении слова: пишешь в одной строке — в другой появляется перевод
@@ -7185,7 +7185,7 @@ function delW(id){
   dropWord(id);
   cwI=null;sv();rc();render();
 }
-const resetB=()=>{menuOpen=false;erOpen=false;rdOpen=false;audI=null;dirOpen=false;ordEdit=false;loadOpen=false;lRes=null;lT="";bM="";bShow="";clearTimeout(bT)};
+const resetB=()=>{menuOpen=false;erOpen=false;rdOpen=false;lpI=null;audI=null;dirOpen=false;ordEdit=false;loadOpen=false;lRes=null;lT="";bM="";bShow="";clearTimeout(bT)};
 const OXN=6;   // у Oxford всегда 6 уровней
 // Библиотека целиком одним файлом: «@ Название списка», внутри строки «по-русски | по-английски»
 function libText(only){
@@ -7583,14 +7583,8 @@ function render(){
     <button class="les" data-a="ern"><span><b>Из новых ошибок</b></span><span class="cnt">${e.nw.length}</span></button>
     <button class="les" data-a="era"><span><b>Из всех ошибок</b></span><span class="cnt">${e.all.length}</span></button>
     <button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px;margin-top:8px" data-a="erx">Закрыть</button></div>`;
-  }else if(rdOpen){
-    const toRu=L().dir!=="ru";
-    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Порядок перевода</div>
-    <button class="les" data-a="rdt"><span><b>${toRu?"Русский → "+LN.n:LN.n+" → Русский"}</b></span><span>›</span></button>
-    <p class="hint" style="pointer-events:none;margin:4px 0 0">Изменится только этот урок: слова перемешаются, урок начнётся заново.</p>
-    <button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px;margin-top:8px" data-a="rdx">Закрыть</button></div>`;
   }else if(menuOpen==="i"){
-    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:24px;padding:14px 4px 10px">Инструкция</div><ol class="ins"><li>Долгое нажатие на слово «Уровни» в подменю «Уровни» меняет направление перевода.</li><li>Нажми на 🎤 и скажи перевод вслух: на каждое слово даётся 3 попытки. Если не знаешь — нажми на слово: откроется перевод, а слово попадёт в ошибки. В случаях, когда микрофон не может распознать речь, слово можно внести вручную.</li><li>Нажми на ❌ — создастся новый урок из ошибок. Если часть ошибок уже исправлена в пройденном без ошибок уроке из ошибок, приложение предложит выбрать: урок «из новых ошибок» или «из всех ошибок».</li><li>Кнопка 🔀 — сброс всех уроков (и перемешивает слова на этом уровне).</li><li>Когда урок пройден, кнопка «Пройти урок заново» перемешивает слова. В режиме «иностранный → русский» долгое нажатие на неё меняет направление только у этого урока на «Русский → иностранный» (слова перемешиваются).</li><li>Кнопка «+» — добавить слово (оно попадёт в «Мои слова»).</li><li>Кнопка 📋 — добавить слова списком (они попадут в «Мои слова»).</li><li>Кнопка ✏️ — исправить слово: можно изменить и русское, и иностранное.</li><li>Кнопка ${starSvg(false)} — слово попадает в список «Мои слова».</li><li>Кнопка «Скрыть» — слово попадает в список скрытых (под уроками). Долгим нажатием на слово в этом списке его можно вернуть или удалить окончательно.</li><li>В режиме перевода иностранный → русский в подменю «Уровни» кнопка 📢 переводит иностранные слова в режим озвучки. При долгом нажатии на уровень его можно перевести в обычный уровень и наоборот.</li><li>В «Библиотеке» кнопка «Сохранить» сохраняет текущий список в выбранное место, а кнопка «Загрузить» загружает выбранный файл. Файл должен быть в формате txt: одна пара на одной строке, порядок любой — русское слово | перевод или перевод | русское слово.</li><li>В «Библиотеке» долгим нажатием на список его можно удалить или переместить выше или ниже. Кнопка «Библиотека» находится в подменю «Уровни», а в списке Oxford — справа вверху в виде кнопки 💾. Долгое нажатие на «Мои слова» добавляет кнопку «Переместить слова»: слова переносятся в новый список «Список МС» или в выбранный список и удаляются из «Мои слова».</li></ol><button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:20px;margin-top:8px" data-a="mback">Назад</button></div>`;
+    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:24px;padding:14px 4px 10px">Инструкция</div><ol class="ins"><li>Долгое нажатие на слово «Уровни» в подменю «Уровни» меняет направление перевода.</li><li>Нажми на 🎤 и скажи перевод вслух: на каждое слово даётся 3 попытки. Если не знаешь — нажми на слово: откроется перевод, а слово попадёт в ошибки. В случаях, когда микрофон не может распознать речь, слово можно внести вручную.</li><li>Нажми на ❌ — создастся новый урок из ошибок. Если часть ошибок уже исправлена в пройденном без ошибок уроке из ошибок, приложение предложит выбрать: урок «из новых ошибок» или «из всех ошибок».</li><li>Кнопка 🔀 — сброс всех уроков (и перемешивает слова на этом уровне).</li><li>Когда урок пройден, кнопка «Пройти урок заново» перемешивает слова. В режиме «иностранный → русский» долгое нажатие на сам урок в списке уроков (внизу) меняет направление только у этого урока на «Русский → иностранный» (слова перемешиваются); в кнопке урока появляется значок со стрелкой и флагом. Уроки из ошибок, созданные из такого урока, остаются в том же направлении.</li><li>Кнопка «+» — добавить слово (оно попадёт в «Мои слова»).</li><li>Кнопка 📋 — добавить слова списком (они попадут в «Мои слова»).</li><li>Кнопка ✏️ — исправить слово: можно изменить и русское, и иностранное.</li><li>Кнопка ${starSvg(false)} — слово попадает в список «Мои слова».</li><li>Кнопка «Скрыть» — слово попадает в список скрытых (под уроками). Долгим нажатием на слово в этом списке его можно вернуть или удалить окончательно.</li><li>В режиме перевода иностранный → русский в подменю «Уровни» кнопка 📢 переводит иностранные слова в режим озвучки. При долгом нажатии на уровень его можно перевести в обычный уровень и наоборот.</li><li>В «Библиотеке» кнопка «Сохранить» сохраняет текущий список в выбранное место, а кнопка «Загрузить» загружает выбранный файл. Файл должен быть в формате txt: одна пара на одной строке, порядок любой — русское слово | перевод или перевод | русское слово.</li><li>В «Библиотеке» долгим нажатием на список его можно удалить или переместить выше или ниже. Кнопка «Библиотека» находится в подменю «Уровни», а в списке Oxford — справа вверху в виде кнопки 💾. Долгое нажатие на «Мои слова» добавляет кнопку «Переместить слова»: слова переносятся в новый список «Список МС» или в выбранный список и удаляются из «Мои слова».</li></ol><button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:20px;margin-top:8px" data-a="mback">Назад</button></div>`;
   }else if(menuOpen===true){
     h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Меню</div>
     <p class="hint" style="pointer-events:none;margin:0 0 8px">Язык изучения</p>
@@ -7655,7 +7649,7 @@ function render(){
     (ordEdit?`<button class="next" data-a="ordx" style="margin-top:8px">Готово</button>`:`<button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px;margin-top:8px" data-a="pc">Закрыть</button>`)+`</div>`;
   }else if(id==null){
     if(tot&&!l.pd){const nn=cnt(l),pc=Math.round(nn.g/tot*100);if(l.pct!=null)l.prv=l.pct;l.pct=pc;l.pd=true;sv()}
-    h+=`<div class="card">${bar(false,false)}<div class="ru" style="cursor:default">${tot?"Урок пройден 🎉":(l.lv===MY||AL.kind==="my"?"Пока нет своих слов":"Здесь нет слов")}</div>${tot?`<button class="next rdl" data-a="redo" style="margin-top:10px">Пройти урок заново</button>${D.dir==="gr"&&l.dir==="ru"?`<p class="hint" style="pointer-events:none;margin:6px 0 0">Русский → ${LN.n}</p>`:""}`:""}<p class="hint">${tot?"Нажми на ❌ сверху, чтобы создать новый урок из ошибок.":(l.lv===MY||AL.kind==="my"?"Нажми на русское слово в любом списке, затем на «+» или звёздочку, и слово добавится сюда.":"")}</p></div>`;
+    h+=`<div class="card">${bar(false,false)}<div class="ru" style="cursor:default">${tot?"Урок пройден 🎉":(l.lv===MY||AL.kind==="my"?"Пока нет своих слов":"Здесь нет слов")}</div>${tot?`<button class="next" data-a="redo" style="margin-top:10px">Пройти урок заново</button>${D.dir==="gr"&&l.dir==="ru"?`<p class="hint" style="pointer-events:none;margin:6px 0 0">Русский → ${LN.n}</p>`:""}`:""}<p class="hint">${tot?"Нажми на ❌ сверху, чтобы создать новый урок из ошибок.":(l.lv===MY||AL.kind==="my"?"Нажми на русское слово в любом списке, затем на «+» или звёздочку, и слово добавится сюда.":"")}</p></div>`;
   }else{
     h+=`<div class="card">${aon&&!c.show?'<div class="bar" style="align-items:center"><div style="margin-left:28px;width:59px;display:flex;justify-content:center"><button class="ib" data-a="tr" style="height:30px;padding:0 10px;white-space:nowrap">не знаю</button></div><button class="ib" data-a="hd" style="height:30px">Скрыть</button></div>':eDir()==="gr"&&!c.show&&!aon?'<div class="bar" style="align-items:center"><div class="lg"><button class="mp" data-a="sp">📢</button></div><button class="ib" data-a="hd">Скрыть</button></div>':bar(c.show&&!c.edit,true,id,eDir()==="gr")}
     <div class="row2">${aon&&!c.show?`<div class="mcol" style="margin-left:28px"><button class="rb" data-a="aud" ${!c.done&&c.att>=3?"disabled":""}>📢</button><div class="at">${atx()}</div></div>`:""}<div class="lf">${c.edit?`<input id="er" class="ei" lang="ru" value="${ea(c.er!=null?c.er:P[id].r)}" autocomplete="off" spellcheck="false" style="margin-bottom:8px">`:aon&&!c.show?"":eDir()==="gr"&&c.show?`<div class="ru" style="cursor:default"><button class="gbtn" data-a="sp">${esc(gr(id))}</button></div>`:`<div class="ru" data-a="tr">${esc(eDir()==="gr"?gr(id):P[id].r)}</div>`}
@@ -7665,8 +7659,8 @@ function render(){
     ${c.done?'<button class="next" data-a="nx">Далее →</button>':""}</div>`;
   }
   const cx=l.lv;
-  const own=D.L.map((x,i)=>{if(x.lv!==cx)return"";if(i===delI)return `<div class="dl"><span>Удалить «${esc(x.n)}»?</span><span><button class="no" data-a="dn">Нет</button> <button class="yes" data-a="dy">Удалить</button></span></div>`;const m=cnt(x),dn=vis(x).length>0&&m.g+m.r===vis(x).length;return `<button class="les ${i===D.cur?"on":""}" data-i="${i}"><span>${dn?'<span style="margin-right:8px">🎉</span>':""}${nm(x)}</span><span class="mini"><i class="g">${m.g}</i><i class="r">${m.r}</i> / ${vis(x).length}</span></button>`}).join("");
-  if(own)h+='<h3>Уроки <span class="hint" style="font-weight:400">· удерживай, чтобы удалить (кроме первого)</span></h3>'+own;
+  const own=D.L.map((x,i)=>{if(x.lv!==cx)return"";if(i===lpI){const rv=x.dir==="ru";return `<div class="dl"><span>${nm(x)}</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="ok" data-a="lsd">${rv?LN.n+" → Русский":"Русский → "+LN.n}</button>${x.fx?"":'<button class="yes" data-a="lsl">Удалить</button>'}<button class="no" data-a="lsx">Отмена</button></span></div>`}if(i===delI)return `<div class="dl"><span>Удалить «${esc(x.n)}»?</span><span><button class="no" data-a="dn">Нет</button> <button class="yes" data-a="dy">Удалить</button></span></div>`;const m=cnt(x),dn=vis(x).length>0&&m.g+m.r===vis(x).length;return `<button class="les ${i===D.cur?"on":""}" data-i="${i}"><span>${dn?'<span style="margin-right:8px">🎉</span>':""}${nm(x)}${D.dir==="gr"&&x.dir==="ru"?`<span style="margin-left:10px;white-space:nowrap">→ ${GR?"🇬🇷":"🇬🇧"}</span>`:""}</span><span class="mini"><i class="g">${m.g}</i><i class="r">${m.r}</i> / ${vis(x).length}</span></button>`}).join("");
+  if(own)h+='<h3>Уроки <span class="hint" style="font-weight:400">· '+(D.dir==="gr"?"удерживай, чтобы сменить направление или удалить":"удерживай, чтобы удалить (кроме первого)")+'</span></h3>'+own;
   if(D.hid.length){
     h+=`<button class="rs" data-a="hl">Скрытые фразы: ${D.hid.length} ${showH?"▲":"▼"}</button>`;
     if(showH)h+=D.hid.map(id=>id===hI?`<div class="dl"><span>${esc(P[id].r)}</span><span><button class="yes" data-a="hdel">Удалить</button> <button class="ok" data-a="hret">Вернуть</button> <button class="no" data-a="hno">Отмена</button></span></div>`:`<div class="hp" data-h="${id}"><b>${esc(P[id].r)}</b><span class="sep">|</span><span class="en">${esc(gr(id))}</span></div>`).join("");
@@ -7724,7 +7718,7 @@ document.addEventListener("click",e=>{
   else if(a==="ldl"){libDel=libAct;libAct=null;render()}else if(a==="lmv"){libMv=libAct;libAct=null;render()}else if(a==="lmvx"){libMv=null;render()}
   else if(a==="lnx"){libDel=null;render()}
   else if(a==="lmw"){libMw="m";libAct=null;render()}
-  else if(a==="rdt"){redoDir()}else if(a==="rdx"){rdOpen=false;render()}
+  else if(a==="lsd"){lessonDir(lpI)}else if(a==="lsx"){lpI=null;render()}else if(a==="lsl"){delI=lpI;lpI=null;render()}
   else if(a==="ern"){mk("new")}else if(a==="era"){mk("all")}else if(a==="erx"){erOpen=false;render()}
   else if(a==="mwx"){libMw=null;render()}
   else if(a==="mwb"){libMw="m";render()}
@@ -7815,20 +7809,18 @@ let lx=0,ly=0,lpT=0,mvd=false;
 function lpOpen(b){
   lp=true;lpT=Date.now();
   if(b.classList.contains("libr")){libAct=b.dataset.lib;libDel=null}
-  else if(b.classList.contains("rdl"))rdOpen=true;
   else if(b.classList.contains("dirt"))dirOpen=true;
   else if(b.classList.contains("lvr"))ordEdit=true;
-  else if(b.classList.contains("les")){const x=D.L[+b.dataset.i];if(pickOpen&&x&&x.fx&&D.dir==="gr")audI=+b.dataset.i;else delI=+b.dataset.i}
+  else if(b.classList.contains("les")){const i=+b.dataset.i,x=D.L[i];if(pickOpen&&x&&x.fx&&D.dir==="gr"&&b.closest(".card"))audI=i;else if(D.dir==="gr")lpI=i;else delI=i}
   else if(b.classList.contains("hp"))hI=+b.dataset.h;
   else if(b.classList.contains("add")){addOpen=false;pickOpen=false;showCW=true;cwBack=false;cwI=null}
   try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}
   render();
 }
 function lpTarget(t){
-  const b=t.closest&&t.closest(".les,.hp,.add,.dirt,.libr,.rdl");if(!b)return null;
-  if(b.classList.contains("rdl")&&D.dir!=="gr")return null;
+  const b=t.closest&&t.closest(".les,.hp,.add,.dirt,.libr");if(!b)return null;
   if(b.classList.contains("lvr")||b.classList.contains("dirt")||b.classList.contains("libr"))return b;
-  if(b.classList.contains("les")){const x=D.L[+b.dataset.i];if(!x||(x.fx&&!(D.dir==="gr"&&pickOpen&&b.closest(".card"))))return null}
+  if(b.classList.contains("les")){const x=D.L[+b.dataset.i];if(!x||(x.fx&&D.dir!=="gr"))return null}
   return b;
 }
 document.addEventListener("pointerdown",e=>{
