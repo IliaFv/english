@@ -6874,11 +6874,31 @@ function lev(a,b){const m=a.length,n=b.length,d=[];for(let i=0;i<=m;i++)d[i]=[i]
 const close=(a,b)=>a&&b&&1-lev(a,b)/Math.max(a.length,b.length)>=0.8;
 function say(t,k){msg=t;mc=k||"";render()}
 const isPhrase=id=>{const w=P[id];return !!w&&(isOx()&&w.lv<MY?w.lv%2===1:/\s/.test(String(w.g).trim()))};
+// голос озвучки: греческий — как раньше; английский — лучший из доступных на телефоне
+function bestVoice(){
+  const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().replace("_","-").startsWith(LN.pfx));
+  if(!vs.length)return null;
+  if(GR)return vs[0];
+  const on=navigator.onLine!==false;
+  const sc=v=>{
+    const n=(v.name||"")+" "+(v.voiceURI||""),l=v.lang.toLowerCase().replace("_","-");let r=0;
+    if(/neural|natural|premium|enhanced|wavenet|studio|siri/i.test(n))r+=100;
+    if(/google/i.test(n))r+=50;
+    if(/network|online/i.test(n))r+=on?40:-80;
+    if(v.localService===false)r+=on?20:-80;
+    if(/compact/i.test(n))r-=40;
+    if(/\b(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|princess|agnes|bruce|vicki)\b/i.test(n))r-=200;
+    if(/\b(samantha|ava|allison|susan|serena|zoe|daniel|karen|moira|tessa|alex|evan|nathan|tom|aria|jenny|guy|libby|ryan|sonia)\b/i.test(n))r+=20;
+    if(l==="en-us")r+=10;else if(l==="en-gb")r+=8;
+    return r;
+  };
+  return vs.slice().sort((a,b)=>sc(b)-sc(a))[0];
+}
 function speak(t,slow){
   if(!("speechSynthesis" in window)){say("Озвучка не поддерживается","no");return}
   try{if(rec&&live)rec.abort()}catch(e){}
   speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=LN.bcp;u.rate=slow?0.55:0.9;
-  const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith(LN.pfx));if(v)u.voice=v;speechSynthesis.speak(u);
+  const v=bestVoice();if(v)u.voice=v;speechSynthesis.speak(u);
 }
 const HOM_G=[["two","to","too"],["four","for","fore"],["one","won"],["write","right","rite"],["sea","see","c"],["eye","i","aye"],["no","know"],["new","knew"],["buy","by","bye","b"],["hear","here"],["hour","our"],["son","sun"],["meat","meet"],["red","read"],["bear","bare"],["flower","flour"],["tail","tale"],["wait","weight"],["wear","where","ware"],["sale","sail"],["steel","steal"],["pair","pear","pare"],["hole","whole"],["night","knight"],["peace","piece"],["plane","plain"],["road","rode","rowed"],["root","route"],["sight","site","cite"],["tea","tee","t"],["mail","male"],["eight","ate"],["be","bee"],["flu","flew"],["great","grate"],["heal","heel"],["mind","mined"],["pain","pane"],["past","passed"],["rain","reign","rein"],["wood","would"],["bread","bred"],["break","brake"],["board","bored"],["cell","sell"],["cent","scent","sent"],["dear","deer"],["die","dye"],["fair","fare"],["groan","grown"],["hair","hare"],["him","hymn"],["key","quay"],["lead","led"],["main","mane"],["or","oar","ore"],["pale","pail"],["poor","pour","pore"],["pray","prey"],["stair","stare"],["straight","strait"],["sweet","suite"],["throne","thrown"],["toe","tow"],["vain","vein","vane"],["waist","waste"],["way","weigh"],["weak","week"],["yolk","yoke"],["bean","been"],["blue","blew"],["chilli","chili","chilly"],["colour","color"],["mom","mum","mama"],["tv","television"],["ok","okay"],["theatre","theater"],["grey","gray"],["tyre","tire"],["centre","center"],["jewellery","jewelry"],["programme","program"],["favourite","favorite"],["whale","wale"],["wine","whine"],["witch","which"],["knot","not"],["knows","nose","noes"],["knead","need"],["lessen","lesson"],["current","currant"],["scene","seen"],["tied","tide"],["fur","fir"],["ball","bawl"],["bold","bowled"],["cereal","serial"],["draft","draught"],["flea","flee"],["foul","fowl"],["gait","gate"],["genes","jeans"],["guessed","guest"],["higher","hire"],["idle","idol"],["jam","jamb"],["lone","loan"],["maid","made"],["medal","meddle"],["moose","mousse"],["pause","paws","pores"],["rap","wrap"],["ring","wring"],["sauce","source"],["soar","sore"],["sole","soul"],["some","sum"],["stake","steak"],["tide","tied"],["war","wore"],["yew","you","ewe"]];
 const HOM=(()=>{const m=Object.create(null);HOM_G.forEach(g=>g.forEach(w=>{if(!(w in m))m[w]=g[0]}));return m})();
