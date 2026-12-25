@@ -6874,31 +6874,42 @@ function lev(a,b){const m=a.length,n=b.length,d=[];for(let i=0;i<=m;i++)d[i]=[i]
 const close=(a,b)=>a&&b&&1-lev(a,b)/Math.max(a.length,b.length)>=0.8;
 function say(t,k){msg=t;mc=k||"";render()}
 const isPhrase=id=>{const w=P[id];return !!w&&(isOx()&&w.lv<MY?w.lv%2===1:/\s/.test(String(w.g).trim()))};
-// голос озвучки: греческий — как раньше; английский — лучший из доступных на телефоне
-function bestVoice(){
-  const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().replace("_","-").startsWith(LN.pfx));
-  if(!vs.length)return null;
-  if(GR)return vs[0];
-  const on=navigator.onLine!==false;
-  const sc=v=>{
-    const n=(v.name||"")+" "+(v.voiceURI||""),l=v.lang.toLowerCase().replace("_","-");let r=0;
-    if(/neural|natural|premium|enhanced|wavenet|studio|siri/i.test(n))r+=100;
-    if(/google/i.test(n))r+=50;
-    if(/network|online/i.test(n))r+=on?40:-80;
-    if(v.localService===false)r+=on?20:-80;
-    if(/compact/i.test(n))r-=40;
-    if(/\b(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|princess|agnes|bruce|vicki)\b/i.test(n))r-=200;
-    if(/\b(samantha|ava|allison|susan|serena|zoe|daniel|karen|moira|tessa|alex|evan|nathan|tom|aria|jenny|guy|libby|ryan|sonia)\b/i.test(n))r+=20;
-    if(l==="en-us")r+=10;else if(l==="en-gb")r+=8;
-    return r;
-  };
-  return vs.slice().sort((a,b)=>sc(b)-sc(a))[0];
+// голос озвучки: можно выбрать вручную (меню ⋯ → «Озвучка»); «Авто»: греческий — как раньше, английский — лучший из доступных
+const voiceKey=v=>v.voiceURI||v.name;
+function voiceScore(v){
+  const on=navigator.onLine!==false,n=(v.name||"")+" "+(v.voiceURI||""),l=v.lang.toLowerCase().replace("_","-");let r=0;
+  if(/neural|natural|premium|enhanced|wavenet|studio|siri/i.test(n))r+=100;
+  if(/google/i.test(n))r+=50;
+  if(/network|online/i.test(n))r+=on?40:-80;
+  if(v.localService===false)r+=on?20:-80;
+  if(/compact/i.test(n))r-=40;
+  if(/\b(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|princess|agnes|bruce|vicki)\b/i.test(n))r-=200;
+  if(/\b(samantha|ava|allison|susan|serena|zoe|daniel|karen|moira|tessa|alex|evan|nathan|tom|aria|jenny|guy|libby|ryan|sonia)\b/i.test(n))r+=20;
+  if(l==="en-us")r+=10;else if(l==="en-gb")r+=8;
+  return r;
 }
+function voiceList(){
+  if(!("speechSynthesis" in window))return[];
+  const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().replace("_","-").startsWith(LN.pfx));
+  return GR?vs:vs.slice().sort((a,b)=>voiceScore(b)-voiceScore(a));
+}
+const voiceSaved=()=>{try{return localStorage.getItem("trainer-voice-"+LN.pfx)||""}catch(e){return""}};
+function bestVoice(){
+  const vs=voiceList();
+  if(!vs.length)return null;
+  const k=voiceSaved(),pick=k&&vs.find(v=>voiceKey(v)===k);
+  return pick||vs[0];
+}
+function sayWith(v){
+  if(!("speechSynthesis" in window))return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(GR?"Καλημέρα! Τι κάνεις;":"Hello! How are you today? Nice to meet you.");u.lang=LN.bcp;u.rate=.9;try{if(v)u.voice=v}catch(e){}speechSynthesis.speak(u)}catch(e){}
+}
+try{if("speechSynthesis" in window)speechSynthesis.addEventListener("voiceschanged",()=>{if(menuOpen==="v")render()})}catch(e){}
 function speak(t,slow){
   if(!("speechSynthesis" in window)){say("Озвучка не поддерживается","no");return}
   try{if(rec&&live)rec.abort()}catch(e){}
   speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=LN.bcp;u.rate=slow?0.55:0.9;
-  const v=bestVoice();if(v)u.voice=v;speechSynthesis.speak(u);
+  const v=bestVoice();try{if(v)u.voice=v}catch(e){}speechSynthesis.speak(u);
 }
 const HOM_G=[["two","to","too"],["four","for","fore"],["one","won"],["write","right","rite"],["sea","see","c"],["eye","i","aye"],["no","know"],["new","knew"],["buy","by","bye","b"],["hear","here"],["hour","our"],["son","sun"],["meat","meet"],["red","read"],["bear","bare"],["flower","flour"],["tail","tale"],["wait","weight"],["wear","where","ware"],["sale","sail"],["steel","steal"],["pair","pear","pare"],["hole","whole"],["night","knight"],["peace","piece"],["plane","plain"],["road","rode","rowed"],["root","route"],["sight","site","cite"],["tea","tee","t"],["mail","male"],["eight","ate"],["be","bee"],["flu","flew"],["great","grate"],["heal","heel"],["mind","mined"],["pain","pane"],["past","passed"],["rain","reign","rein"],["wood","would"],["bread","bred"],["break","brake"],["board","bored"],["cell","sell"],["cent","scent","sent"],["dear","deer"],["die","dye"],["fair","fare"],["groan","grown"],["hair","hare"],["him","hymn"],["key","quay"],["lead","led"],["main","mane"],["or","oar","ore"],["pale","pail"],["poor","pour","pore"],["pray","prey"],["stair","stare"],["straight","strait"],["sweet","suite"],["throne","thrown"],["toe","tow"],["vain","vein","vane"],["waist","waste"],["way","weigh"],["weak","week"],["yolk","yoke"],["bean","been"],["blue","blew"],["chilli","chili","chilly"],["colour","color"],["mom","mum","mama"],["tv","television"],["ok","okay"],["theatre","theater"],["grey","gray"],["tyre","tire"],["centre","center"],["jewellery","jewelry"],["programme","program"],["favourite","favorite"],["whale","wale"],["wine","whine"],["witch","which"],["knot","not"],["knows","nose","noes"],["knead","need"],["lessen","lesson"],["current","currant"],["scene","seen"],["tied","tide"],["fur","fir"],["ball","bawl"],["bold","bowled"],["cereal","serial"],["draft","draught"],["flea","flee"],["foul","fowl"],["gait","gate"],["genes","jeans"],["guessed","guest"],["higher","hire"],["idle","idol"],["jam","jamb"],["lone","loan"],["maid","made"],["medal","meddle"],["moose","mousse"],["pause","paws","pores"],["rap","wrap"],["ring","wring"],["sauce","source"],["soar","sore"],["sole","soul"],["some","sum"],["stake","steak"],["tide","tied"],["war","wore"],["yew","you","ewe"]];
 const HOM=(()=>{const m=Object.create(null);HOM_G.forEach(g=>g.forEach(w=>{if(!(w in m))m[w]=g[0]}));return m})();
@@ -7616,13 +7627,20 @@ function render(){
     <button class="les" data-a="ern"><span><b>Из новых ошибок</b></span><span class="cnt">${e.nw.length}</span></button>
     <button class="les" data-a="era"><span><b>Из всех ошибок</b></span><span class="cnt">${e.all.length}</span></button>
     <button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px;margin-top:8px" data-a="erx">Закрыть</button></div>`;
+  }else if(menuOpen==="v"){
+    const vl=voiceList(),cur=voiceSaved(),ok=vl.some(v=>voiceKey(v)===cur),sel=ok?cur:"";
+    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Озвучка · ${LN.n}</div>
+    <button class="les${sel?"":" on"}" data-a="vauto"><span><b>Авто</b><br><span class="sub">${GR?"как раньше":"лучший из доступных"}</span></span><span>${sel?"":"✓"}</span></button>
+    ${vl.length?vl.map((v,n)=>`<div style="display:flex;gap:8px;align-items:stretch;margin-bottom:8px"><button class="les${voiceKey(v)===sel?" on":""}" data-a="vsel" data-n="${n}" style="flex:1;width:auto;min-width:0;margin-bottom:0"><span><b>${esc(v.name)}</b><br><span class="sub">${esc(v.lang)}${v.localService===false?" · нужен интернет":""}${n===0&&!GR?" · рекомендуется":""}</span></span><span>${voiceKey(v)===sel?"✓":""}</span></button><button class="ib" data-a="vpv" data-n="${n}" style="font-size:20px;padding:0 14px">▶</button></div>`).join(""):`<p class="hint" style="pointer-events:none">Голоса для этого языка не найдены. Установите голосовые данные в настройках телефона («Синтез речи»).</p>`}
+    <p class="hint" style="pointer-events:none;margin:4px 0 0">Нажми на голос, чтобы выбрать его; ▶ — прослушать.</p>
+    <button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="mback">Назад</button></div>`;
   }else if(menuOpen==="i"){
-    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:24px;padding:14px 4px 10px">Инструкция</div><ol class="ins"><li>Долгое нажатие на слово «Уровни» в подменю «Уровни» меняет направление перевода.</li><li>Нажми на 🎤 и скажи перевод вслух: на каждое слово даётся 3 попытки. Если не знаешь — нажми на слово: откроется перевод, а слово попадёт в ошибки. В случаях, когда микрофон не может распознать речь, слово можно внести вручную.</li><li>Нажми на ❌ — создастся новый урок из ошибок. Если часть ошибок уже исправлена в пройденном без ошибок уроке из ошибок, приложение предложит выбрать: урок «из новых ошибок» или «из всех ошибок».</li><li>Кнопка 🔀 — сброс всех уроков (и перемешивает слова на этом уровне).</li><li>Когда урок пройден, кнопка «Пройти урок заново» перемешивает слова. В режиме «иностранный → русский» долгое нажатие на сам урок в списке уроков (внизу) меняет направление только у этого урока на «Русский → иностранный» (слова перемешиваются); в кнопке урока появляется значок со стрелкой и флагом. Уроки из ошибок, созданные из такого урока, остаются в том же направлении.</li><li>Кнопка «+» — добавить слово (оно попадёт в «Мои слова»).</li><li>Кнопка 📋 — добавить слова списком (они попадут в «Мои слова»).</li><li>Кнопка ✏️ — исправить слово: можно изменить и русское, и иностранное.</li><li>Кнопка ${starSvg(false)} — слово попадает в список «Мои слова».</li><li>Кнопка «Скрыть» — слово попадает в список скрытых (под уроками). Долгим нажатием на слово в этом списке его можно вернуть или удалить окончательно.</li><li>В режиме перевода иностранный → русский в подменю «Уровни» кнопка 📢 переводит иностранные слова в режим озвучки. При долгом нажатии на уровень его можно перевести в обычный уровень и наоборот.</li><li>В «Библиотеке» кнопка «Сохранить» сохраняет текущий список в выбранное место, а кнопка «Загрузить» загружает выбранный файл. Файл должен быть в формате txt: одна пара на одной строке, порядок любой — русское слово | перевод или перевод | русское слово.</li><li>В «Библиотеке» долгим нажатием на список его можно удалить или переместить выше или ниже. Кнопка «Библиотека» находится в подменю «Уровни», а в списке Oxford — справа вверху в виде кнопки 💾. Долгое нажатие на «Мои слова» добавляет кнопку «Переместить слова»: слова переносятся в новый список «Список МС» или в выбранный список и удаляются из «Мои слова».</li></ol><button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:20px;margin-top:8px" data-a="mback">Назад</button></div>`;
+    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:24px;padding:14px 4px 10px">Инструкция</div><ol class="ins"><li>Долгое нажатие на слово «Уровни» в подменю «Уровни» меняет направление перевода.</li><li>Нажми на 🎤 и скажи перевод вслух: на каждое слово даётся 3 попытки. Если не знаешь — нажми на слово: откроется перевод, а слово попадёт в ошибки. В случаях, когда микрофон не может распознать речь, слово можно внести вручную.</li><li>Нажми на ❌ — создастся новый урок из ошибок. Если часть ошибок уже исправлена в пройденном без ошибок уроке из ошибок, приложение предложит выбрать: урок «из новых ошибок» или «из всех ошибок».</li><li>Кнопка 🔀 — сброс всех уроков (и перемешивает слова на этом уровне).</li><li>Когда урок пройден, кнопка «Пройти урок заново» перемешивает слова. В режиме «иностранный → русский» долгое нажатие на сам урок в списке уроков (внизу) меняет направление только у этого урока на «Русский → иностранный» (слова перемешиваются); в кнопке урока появляется значок со стрелкой и флагом. Уроки из ошибок, созданные из такого урока, остаются в том же направлении.</li><li>Кнопка «+» — добавить слово (оно попадёт в «Мои слова»).</li><li>Кнопка 📋 — добавить слова списком (они попадут в «Мои слова»).</li><li>Кнопка ✏️ — исправить слово: можно изменить и русское, и иностранное.</li><li>Кнопка ${starSvg(false)} — слово попадает в список «Мои слова».</li><li>Три точки ⋯ → «Озвучка»: можно выбрать голос для текущего языка и прослушать его (▶). «Авто» выбирает лучший из доступных на телефоне.</li><li>Кнопка «Скрыть» — слово попадает в список скрытых (под уроками). Долгим нажатием на слово в этом списке его можно вернуть или удалить окончательно.</li><li>В режиме перевода иностранный → русский в подменю «Уровни» кнопка 📢 переводит иностранные слова в режим озвучки. При долгом нажатии на уровень его можно перевести в обычный уровень и наоборот.</li><li>В «Библиотеке» кнопка «Сохранить» сохраняет текущий список в выбранное место, а кнопка «Загрузить» загружает выбранный файл. Файл должен быть в формате txt: одна пара на одной строке, порядок любой — русское слово | перевод или перевод | русское слово.</li><li>В «Библиотеке» долгим нажатием на список его можно удалить или переместить выше или ниже. Кнопка «Библиотека» находится в подменю «Уровни», а в списке Oxford — справа вверху в виде кнопки 💾. Долгое нажатие на «Мои слова» добавляет кнопку «Переместить слова»: слова переносятся в новый список «Список МС» или в выбранный список и удаляются из «Мои слова».</li></ol><button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:20px;margin-top:8px" data-a="mback">Назад</button></div>`;
   }else if(menuOpen===true){
     h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Меню</div>
     <p class="hint" style="pointer-events:none;margin:0 0 8px">Язык изучения</p>
     <div style="display:flex;gap:10px"><button class="les fl${GR?"":" on"}" data-a="lgen" style="flex:1;line-height:21px" aria-label="English"><span class="fi">🇬🇧</span>&nbsp;</button><button class="les fl${GR?" on":""}" data-a="lgel" style="flex:1;line-height:21px" aria-label="Ελληνικά"><span class="fi">🇬🇷</span>&nbsp;</button></div>
-    <button class="les" data-a="minst" style="line-height:21px"><span><b style="font-size:21.6px">Инструкция</b></span><span>›</span></button><button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px;font-weight:400;padding:10px 12px;margin-top:8px" data-a="mnuc">Закрыть</button>
+    <button class="les" data-a="minst" style="line-height:21px"><span><b style="font-size:21.6px">Инструкция</b></span><span>›</span></button><button class="les" data-a="mvc" style="line-height:21px"><span><b>Озвучка</b></span><span>›</span></button><button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px;font-weight:400;padding:10px 12px;margin-top:8px" data-a="mnuc">Закрыть</button>
     <div style="font-size:21.6px;color:#f87171;margin:20px 0 8px;font-weight:600">Копия данных</div>
     <div style="display:flex;gap:10px"><button class="next" style="flex:1;width:auto;margin:0;padding:12px 6px;background:none;border:1px solid var(--bd);color:var(--tx);font-size:17px;font-weight:600" data-a="bkrs">Восстановить</button><button class="next" style="flex:1;width:auto;margin:0;padding:12px 6px;background:none;border:1px solid var(--bd);color:var(--tx);font-size:17px;font-weight:600" data-a="bksv">Сохранить всё</button></div>
     ${cbM?`<p class="hint" style="pointer-events:none;margin:10px 0 0">${esc(cbM)}</p>`:""}</div>`;
@@ -7732,6 +7750,10 @@ document.addEventListener("click",e=>{
   const a=t.dataset.a,id=curId();
   if(a==="mic")mic();else if(a==="tr")tapR();else if(a==="star"&&id!=null)toggleStar(id);else if(a==="sp"&&id!=null)speak(gr(id),isPhrase(id));else if(a==="aud")audPlay();else if(a==="audgo")audGo();else if(a==="audno"){audI=null;render()}else if(a==="audoff"){const x=D.L[audI];if(x)delete audS()[sigFor(x.lv)];audI=null;clearTimeout(audT);sv();render()}else if(a==="aall"){const ks=D.order.filter(k=>D.L[k]&&D.L[k].fx&&vis(D.L[k]).length),all=ks.length&&ks.every(k=>audS()[sigFor(D.L[k].lv)]);ks.forEach(k=>{const g=sigFor(D.L[k].lv);if(all)delete audS()[g];else audS()[g]=1});audI=null;clearTimeout(audT);sv();render();audAuto()}
   else if(a==="menu"){menuOpen=menuOpen?false:true;cbM="";render()}
+  else if(a==="mvc"){menuOpen="v";render()}
+  else if(a==="vauto"){try{localStorage.setItem("trainer-voice-"+LN.pfx,"")}catch(e){}sayWith(bestVoice());render()}
+  else if(a==="vsel"){const v=voiceList()[+t.dataset.n];if(v){try{localStorage.setItem("trainer-voice-"+LN.pfx,voiceKey(v))}catch(e){}sayWith(v)}render()}
+  else if(a==="vpv"){sayWith(voiceList()[+t.dataset.n])}
   else if(a==="bksv"){cbM="";bkSave()}
   else if(a==="bkrep"){bkSave("rep")}
   else if(a==="bkboth"){bkSave("both")}
