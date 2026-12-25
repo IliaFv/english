@@ -1,5 +1,5 @@
-// IF: работа без интернета. Новая версия страницы подхватывается сама, когда есть сеть.
-const V = "if-v2";
+// Poliglot IF: работа без интернета. Новая версия страницы подхватывается сама, когда есть сеть.
+const V = "poliglot-v1";
 const CORE = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

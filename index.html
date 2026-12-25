@@ -9,8 +9,8 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="IF">
-<title>IF</title>
+<meta name="apple-mobile-web-app-title" content="Poliglot IF">
+<title>Poliglot IF</title>
 <style>
 :root{--bg:#f6f4ef;--card:#fff;--tx:#1d2330;--mut:#6b7280;--ac:#1f5fbf;--ok:#1f8a4c;--no:#c0392b;--bd:#e3e0d8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--card:#1e232c;--tx:#eceef2;--mut:#98a0ae;--ac:#6ea3ff;--ok:#4cc27d;--no:#ef7a6c;--bd:#2c3340}}
@@ -6771,11 +6771,16 @@ DVD-диск | DVD
 Высокий уровень профессионализма сотрудников обеспечивает успех всей компании | The high level of employee skill ensures the success of the whole company
 Новая скоростная магистраль значительно сократила время в пути между двумя городами | The new fast highway greatly reduced travel time between the two cities
 С вершины зелёного холма открывается живописная панорама старинного порта и залива | From the top of the green hill opens a scenic view of the old port and bay`;
-let LANG="en";try{if(localStorage.getItem("trainer-lang")==="el")LANG="el"}catch(e){}
+let LANG="en",FIRST=false,FRESH=false;
+try{
+  FIRST=!localStorage.getItem("trainer-lang")&&!localStorage.getItem("trainer-en-4")&&!localStorage.getItem("trainer-el-1")&&!localStorage.getItem("trainer-en-3");
+  if(localStorage.getItem("trainer-lang")==="el")LANG="el";
+  if(localStorage.getItem("trainer-fresh")==="1"){FRESH=true;localStorage.setItem("trainer-fresh","")}
+}catch(e){}
 const GR=LANG==="el";
 const LN=GR?{n:"Греческий",pe:"по-гречески",acc:"греческую",tr:"Греческий тренажёр",ph:"Ελληνικά",bcp:"el-GR",pfx:"el",code:"el"}:{n:"Английский",pe:"по-английски",acc:"английскую",tr:"Английский тренажёр",ph:"English",bcp:"en-US",pfx:"en",code:"en"};
 try{if(GR)document.body.classList.add("gk")}catch(e){}
-let lpI=null,pctI=null,pcT=null,menuOpen=false,noSv=false,cbM="",bkPend=null,remindOpen=false,erOpen=false,rdOpen=false;
+let langPick=FIRST,lpI=null,pctI=null,pcT=null,menuOpen=false,noSv=false,cbM="",bkPend=null,remindOpen=false,erOpen=false,rdOpen=false;
 try{if(localStorage.getItem("trainer-mo")==="1"){menuOpen=true;localStorage.setItem("trainer-mo","")}}catch(e){}
 try{const n=Date.now(),g=k=>+localStorage.getItem(k)||0;if(!g("trainer-bk0"))localStorage.setItem("trainer-bk0",String(n));remindOpen=n-Math.max(g("trainer-bk"),g("trainer-bks"),g("trainer-bk0"))>=5*864e5}catch(e){}
 let MY=6,NL=7,NLV=6;   // MY — уровень «Мои слова» активного списка (−1 у общего списка «Мои слова»), NLV — число обычных уровней, NL — уровней вместе с «Мои слова»
@@ -6836,8 +6841,8 @@ try{
   if(x&&x.libs)D=x;
   else if(!GR){const o=JSON.parse(localStorage.getItem("trainer-en-3")||"null");if(o&&Array.isArray(o.W)&&o.S)D=migrate3(o)}
 }catch(e){}
-if(!D&&GR)D={libs:{my:mkMy()},lorder:["my"],ls:"my",nid:0,dir:"ru",lvl:{c:0,d:0},lc:0};
-if(!D){const W=defW();D={libs:{ox:{id:"ox",name:"Oxford 3000",kind:"ox",W,S:{},hid:[],order:null,nlv:6},my:mkMy()},lorder:["ox","my"],ls:"ox",nid:W.length,dir:"ru",lvl:{c:0,d:0},lc:0}}
+if(!D&&GR)D={libs:{my:mkMy()},lorder:["my"],ls:"my",nid:0,dir:FRESH?"gr":"ru",lvl:{c:0,d:0},lc:0};
+if(!D){const W=defW();D={libs:{ox:{id:"ox",name:"Oxford 3000",kind:"ox",W,S:{},hid:[],order:null,nlv:6},my:mkMy()},lorder:["ox","my"],ls:"ox",nid:W.length,dir:FRESH?"gr":"ru",lvl:{c:0,d:0},lc:0}}
 for(const f of["W","S","hid","order"])Object.defineProperty(D,f,{get(){return AL[f]},set(v){AL[f]=v},enumerable:false,configurable:true});
 D.lorder=(D.lorder||[]).filter(id=>D.libs[id]);Object.keys(D.libs).forEach(id=>{if(!D.lorder.includes(id))D.lorder.push(id)});
 D.nid=Math.max(D.nid||0,...Object.values(D.libs).flatMap(l=>(l.W||[]).map(w=>w.id+1)));D.lc=D.lc||0;
@@ -6846,7 +6851,7 @@ if(!D.lvl||!(D.lvl.c>=0&&D.lvl.c<4)||!(D.lvl.d>=0&&D.lvl.d<3))D.lvl={c:0,d:0};
 if(!D.libs[D.ls])D.ls=FB();
 enterList();
 activate();
-const sv=()=>{if(noSv)return;try{if(D.S[key()])D.S[key()].cur=D.cur;localStorage.setItem(K,JSON.stringify(D,function(k,v){return this===D&&k==='L'?undefined:v}))}catch(e){}};
+const sv=()=>{if(noSv||langPick)return;try{if(D.S[key()])D.S[key()].cur=D.cur;localStorage.setItem(K,JSON.stringify(D,function(k,v){return this===D&&k==='L'?undefined:v}))}catch(e){}};
 let c,msg,mc,live=false,rec=null,delI=null,lt=null,lp=false,showH=false,hI=null,pickOpen=false,addOpen=false,showCW=false,cwI=null,aR="",aG="",aM="",bM="",bT=null,loadOpen=false,lT="",lRes=null,bShow="",cwBack=false,bulkOpen=false,bkT="",bkM="",bkOk=false,ordEdit=false,dirOpen=false,lvmOpen=false,wSel=[3,1],manOpen=false,manT="",manM="",libOpen=false,libAct=null,libDel=null,renOpen=null,renT="",renM="";
 const rc=()=>{c={att:0,done:false,show:false};msg="";mc=""};rc();
 let audI=null,audSig=null,audT=null,libMv=null,libMw=null;
@@ -7429,7 +7434,7 @@ function libHTML(){
     if(libDel===id)h+=`<div class="dl"><span>${lib.kind==="my"?"Удалить «"+esc(lib.name)+"»? Слова со звёздочкой и «база моих слов» в других списках тоже исчезнут.":"Удалить «"+esc(lib.name)+"» и все её слова?"}</span><span><button class="no" data-a="lnx">Нет</button> <button class="yes" data-a="ldy">Удалить</button></span></div>`;
     return h;
   }).join("");
-  return `<div class="wdim" data-a="libx"></div><div class="ws" style="max-height:84vh;overflow-y:auto"><div class="whr" style="margin-bottom:17px"><button class="ib" data-a="bl2">Загрузить</button><div class="wh whw" style="font-size:22px">Библиотека</div><button class="ib" data-a="lsv">Сохранить</button></div>
+  return `<div class="wdim" data-a="libx"></div><div class="ws" style="max-height:84vh;overflow-y:auto"><div class="whr" style="margin-bottom:33.5px"><button class="ib" data-a="bl2">Загрузить</button><div class="wh whw" style="font-size:22px">Библиотека</div><button class="ib" data-a="lsv">Сохранить</button></div>
   ${bM?`<div class="fb ${/^(Скопировано|Готово|Файл)/.test(bM)?"ok":"no"}" style="font-size:15px;margin:0 0 8px">${esc(bM)}</div>`:""}${bShow?`<textarea readonly class="ei" rows="6" style="font-size:13px;text-align:left;margin-bottom:8px">${esc(bShow)}</textarea>`:""}
   ${rows}<p class="hint" style="pointer-events:none;margin:6px 0 8px">${libMv?`Тяни «${esc(D.libs[libMv].name)}» за ≡ вверх или вниз, потом нажми «Готово».`:"Удерживай свой список, чтобы переместить, переименовать или удалить."}</p>
   ${libMv?'<button class="next" data-a="lmvx">Готово</button>':'<button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px" data-a="libx">Закрыть</button>'}</div>`;
@@ -7464,7 +7469,7 @@ function delList(id){
 }
 const BKK=["trainer-en-4","trainer-el-1"];
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent||"")||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-const APPN="IF";
+const APPN="Poliglot IF";
 const bkIDB=()=>new Promise((res,rej)=>{try{const q=indexedDB.open("trainer-bk",1);q.onupgradeneeded=()=>q.result.createObjectStore("h");q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}});
 const bkH=async(put,v)=>{const db=await bkIDB();return new Promise((res,rej)=>{const st=db.transaction("h",put?"readwrite":"readonly").objectStore("h"),r=put?st.put(v,"last"):st.get("last");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})};
 const bkW=async(h,t)=>{const w=await h.createWritable();await w.write(t);await w.close()};
@@ -7570,6 +7575,14 @@ async function pasteBase(){
   render();
 }
 function render(){
+  if(langPick){
+    document.getElementById("app").innerHTML=`<div class="card" style="margin-top:36px"><div class="ru" style="cursor:default;font-size:26px;padding:12px 4px 4px">Poliglot IF</div>
+    <p class="hint" style="pointer-events:none;margin:0 0 16px;font-size:18px">Выберите язык</p>
+    <button class="les" data-a="lpk" data-l="en" style="padding:14px 16px"><span style="font-size:30px;line-height:1">🇬🇧</span><span style="flex:1;margin-left:12px"><b>Английский</b></span><span>›</span></button>
+    <button class="les" data-a="lpk" data-l="el" style="padding:14px 16px"><span style="font-size:30px;line-height:1">🇬🇷</span><span style="flex:1;margin-left:12px"><b>Греческий</b></span><span>›</span></button>
+    <p class="hint" style="pointer-events:none;margin:6px 0 0">Язык можно сменить позже в меню (⋯).</p></div>`;
+    return;
+  }
   D.L.forEach(x=>{if(x.fx){const k=vis(x).length;x.n="Урок 1 · "+k+" "+pl(k,!isOx()||x.lv===MY||x.lv%2===0?["слово","слова","слов"]:["фраза","фразы","фраз"])}});
   if(L().fx&&!vis(L()).length){const j=D.order.find(k=>D.L[k]&&vis(D.L[k]).length);if(j!==undefined&&j!==D.cur){D.cur=j;c={att:0,done:false,show:false};sv()}}
   const l=L(),n=cnt(l),id=curId(),tot=vis(l).length,mw=AL.kind==="my"?D.W.slice():D.W.filter(w=>w.lv===MY);
@@ -7684,6 +7697,7 @@ function render(){
 }
 document.addEventListener("click",e=>{
   if(lp){lp=false;return}if(Date.now()-lpT<400)return;const t=e.target.closest("[data-a],[data-i],[data-lib]");if(!t)return;
+  if(t.dataset.a==="lpk"){const v=t.dataset.l==="el"?"el":"en";try{localStorage.setItem("trainer-lang",v);localStorage.setItem("trainer-fresh","1")}catch(e){}location.reload();return}
   if(t.dataset.a!=="pct")pctI=null;
   if(t.dataset.lib!==undefined){openList(t.dataset.lib);return}
   if(t.dataset.a==="pct"){const k=+t.dataset.k;pctI=pctI===k?null:k;clearTimeout(pcT);if(pctI!=null)pcT=setTimeout(()=>{pctI=null;render()},3500);render();return}
@@ -7841,6 +7855,274 @@ document.addEventListener("contextmenu",e=>{
 document.addEventListener("keydown",e=>{if(e.key!=="Enter")return;const i=e.target.id;if(i==="ei")saveEd();else if(i==="ar"){const g=document.getElementById("ag");if(g)g.focus()}else if(i==="ag")addW();else if(i==="mi")manCheck();else if(i==="rn")renCheck()});
 document.addEventListener("input",e=>{if(e.target.id==="ar"){aR=e.target.value;autoTr("ar")}else if(e.target.id==="ag"){aG=e.target.value;autoTr("ag")}else if(e.target.id==="lt")lT=e.target.value;else if(e.target.id==="bk")bkT=e.target.value;else if(e.target.id==="mi")manT=e.target.value;else if(e.target.id==="rn")renT=e.target.value});
 try{speechSynthesis.getVoices()}catch(e){}
+const GR_SEED=`// Греческий тренажёр: библиотека. Строка: по-русски | по-гречески. Скрытое слово: в конце | скрыто
+// Каждый список начинается со строки «@ Название». У Oxford 3000 уровни: «# A1 Базовый — Уровень 1 (слова)». Свои слова списка — после строки «# Мои слова».
+
+@ Базовый
+Хлеб | Το ψωμί
+Вода | Το νερό
+Молоко | Το γάλα
+Яйцо | Το αυγό
+Сыр | Το τυρί
+Мясо | Το κρέας
+Рыба | Το ψάρι
+Яблоко | Το μήλο
+Груша | Το αχλάδι
+Банан | Η μπανάνα
+Апельсин | Το πορτοκάλι
+Лимон | Το λεμόνι
+Картофель | Η πατάτα
+Помидор | Η ντομάτα
+Огурец | Το αγγούρι
+Соль | Το αλάτι
+Сахар | Η ζάχαρη
+Кофе | Ο καφές
+Чай | Το τσάι
+Ложка | Το κουτάλι
+Вилка | Το πιρούνι
+Нож | Το μαχαίρι
+Тарелка | Το πιάτο
+Стакан | Το ποτήρι
+Чашка | Το φλιτζάνι
+Собака | Ο σκύλος
+Кошка | Η γάτα
+Лев | Το λιοντάρι
+Лошадь | Το άλογο
+Птица | Το πουλί
+Дом | Το σπίτι
+Окно | Το παράθυρο
+Дверь | Η πόρτα
+Стол | Το τραπέζι
+Стул | Η καρέκλα | скрыто
+Диван | Ο καναπές
+Кровать | Το κρεβάτι
+Телевизор | Η τηλεόραση
+Розетка | Η πρίζα
+Веник | Η σκούπα
+Нитка | Η κλωστή
+Ключ | Το κλειδί
+Синий | Μπλε
+Красный | Κόκκινος
+Белый | Άσπρος
+Чёрный | Μαύρος
+Зелёный | Πράσινος
+Жёлтый | Κίτρινος
+Машина | Το αυτοκίνητο
+Дорога | Ο δρόμος
+Дождь | Η βροχή
+Солнце | Ο ήλιος
+Ветер | Ο αέρας
+Снег | Το χιόνι
+Облако | Το σύννεφο
+Море | Η θάλασσα
+Гора | Το βουνό
+Дерево | Το δέντρο
+Цветок | Το λουλούδι
+Трава | Το γρασίδι
+Рука | Το χέρι
+Нога | Το πόδι
+Голова | Το κεφάλι
+Глаз | Το μάτι
+Рот | Το στόμα
+Сердце | Η καρδιά
+Мама | Η μαμά
+Папа | Ο μπαμπάς
+Друг | Ο φίλος
+Ребёнок | Το παιδί
+Книга | Το βιβλίο
+Телефон | Το τηλέφωνο
+Часы | Το ρολόι
+Сумка | Η τσάντα
+Обувь | Τα παπούτσια
+Рубашка | Το πουκάμισο
+Деньги | Τα λεφτά
+Бежать | Τρέχω
+Идти | Περπατώ
+Есть (кушать) | Τρώω
+Пить | Πίνω
+Спать | Κοιμάμαι
+Читать | Διαβάζω
+Писать | Γράφω
+Открывать | Ανοίγω
+Закрывать | Κλείνω
+Покупать | Αγοράζω
+Говорить | Μιλάω
+Красивый | Όμορφος
+Большой | Μεγάλος
+Маленький | Μικρός
+Горячий | Ζεστός
+Холодный | Κρύος
+Твёрдый | Σκληρός
+Мягкий | Μαλακός
+Удобный | Άνετος
+Пасмурный | Συννεφιασμένος
+Новый | Καινούργιος
+Старый | Παλιός
+Вкусный | Νόστιμος
+Пожалуйста | Παρακαλώ
+Извините | Συγγνώμη
+Конечно | Βεβαίως
+Может быть | Ίσως | скрыто
+Я не знаю | Δεν ξέρω
+Я не понимаю | Δεν καταλαβαίνω
+Здравствуйте | Γεια σας
+Доброе утро | Καλημέρα
+Добрый вечер | Καλησπέρα
+Спокойной ночи | Καληνύχτα
+Хорошего дня | Καλή μέρα
+До встречи | Τα λέμε
+Добро пожаловать | Καλώς ήρθατε
+Приятно познакомиться | Χαίρω πολύ
+С праздником! | Χρόνια πολλά
+Как дела? | Τι κάνεις;
+Всё хорошо, спасибо | Όλα καλά, ευχαριστώ
+Ничего страшного | Δεν πειράζει
+Прямо | Ευθεία
+Напротив | Απέναντι
+На углу | Στη γωνία
+Магазин | Το μαγαζί
+Аптека | Το φαρμακείο
+Пекарня | Ο φούρνος
+Супермаркет | Το σούπερ μάρκετ
+Полкило | Μισό κιλό
+Сто грамм | Εκατό γραμμάρια
+Это всё | Αυτά είναι όλα
+Ещё немного | Λίγο ακόμα
+Хватит, спасибо | Αρκεί, ευχαριστώ
+Сколько стоит? | Πόσο κάνει;
+Где туалет? | Πού είναι η τουαλέτα;
+Где остановка? | Πού είναι η στάση;
+Где банк? | Πού είναι η τράπεζα;
+Где парковка? | Πού είναι το πάρκινγκ;
+Где касса? | Πού είναι το ταμείο;
+Это далеко? | Είναι μακριά;
+Это рядом? | Είναι κοντά;
+Есть скидка? | Έχει έκπτωση;
+Я спешу | Βιάζομαι
+Я опаздываю | Αργώ
+Мне плохо | Δεν αισθάνομαι καλά
+Мне нужен врач | Χρειάζομαι γιατρό
+Мне нужно такси | Χρειάζομαι ένα ταξί
+Мне нужна помощь | Χρειάζομαι βοήθεια
+Очень жарко | Κάνει πολλή ζέστη
+Что нового? | Τι νέα;
+Хороших выходных | Καλό Σαββατοκύριακο
+Свежая рыба | Φρέσκο ψάρι
+Это свежее? | Είναι φρέσκο;
+Какая цена? | Ποια είναι η τιμή;
+Я заблудился | Έχω χαθεί
+Я просто смотрю | Απλώς κοιτάζω
+Я возьму это | Θα πάρω αυτό
+Мне нужен чек | Θέλω απόδειξη
+Больше ничего | Τίποτε άλλο
+Мне нужен пакет | Χρειάζομαι μια σακούλα
+Мне нужны яйца | Χρειάζομαι αυγά
+У вас есть хлеб? | Έχετε ψωμί;
+У вас есть сыр? | Έχετε τυρί;
+Литр молока | Ένα λίτρο γάλα
+Две бутылки воды | Δύο μπουκάλια νερό
+Один килограмм, пожалуйста | Ένα κιλό, παρακαλώ
+Кофе без сахара | Καφέ χωρίς ζάχαρη
+Овощи и фрукты | Λαχανικά και φρούτα
+Овощной рынок | Η λαϊκή αγορά
+Я плачу картой | Πληρώνω με κάρτα
+Я плачу наличными | Πληρώνω μετρητά
+У вас есть сдача? | Έχετε ρέστα;
+Это очень дорого | Είναι πολύ ακριβό
+Помедленнее, пожалуйста | Πιο αργά, παρακαλώ
+Можете повторить? | Μπορείτε να το επαναλάβετε;
+Вы говорите по-английски? | Μιλάτε αγγλικά;
+Покажите мне, пожалуйста | Δείξτε μου, παρακαλώ
+Можно попробовать? | Μπορώ να δοκιμάσω;
+Что вы посоветуете? | Τι προτείνετε;
+Другой размер, пожалуйста | Άλλο μέγεθος, παρακαλώ
+Поверните направо | Στρίψτε δεξιά
+Поверните налево | Στρίψτε αριστερά
+Идите прямо | Πηγαίνετε ευθεία
+Сколько минут пешком? | Πόσα λεπτά με τα πόδια;
+Доброе утро, сосед | Καλημέρα γείτονα
+Добрый вечер, соседка | Καλησπέρα γειτόνισσα
+Сегодня хорошая погода | Ωραίος καιρός σήμερα
+Как вас зовут? | Πώς σας λένε;
+Я ваш новый сосед | Είμαι ο νέος γείτονας
+У вас есть дети? | Έχετε παιδιά;
+Я живу на втором этаже | Μένω στον δεύτερο όροφο
+Лифт не работает | Το ασανσέρ δεν λειτουργεί
+У нас нет воды | Δεν έχουμε νερό
+У нас нет света | Δεν έχουμε ρεύμα
+Тише, пожалуйста | Κάντε ησυχία, παρακαλώ
+Простите за шум | Συγγνώμη για τον θόρυβο
+Где мусорный бак? | Πού είναι ο κάδος σκουπιδιών;
+Это ваша машина? | Είναι δικό σας το αυτοκίνητο;
+Счёт, пожалуйста | Τον λογαριασμό, παρακαλώ
+Мне очень нравится | Μου αρέσει πολύ
+Мне не нравится | Δεν μου αρέσει
+Это очень вкусно | Είναι πολύ νόστιμο
+Воду без газа, пожалуйста | Νερό χωρίς ανθρακικό, παρακαλώ
+Я не ем мясо | Δεν τρώω κρέας
+Можно мне меню? | Μπορώ να έχω το μενού;
+Я бы хотел заплатить | Θα ήθελα να πληρώσω
+Я хочу заказать столик | Θέλω να κλείσω τραπέζι
+Я бы хотел кофе с молоком | Θα ήθελα έναν καφέ με γάλα
+Что у вас есть на обед? | Τι έχετε για μεσημεριανό;
+Где ближайшая аптека? | Πού είναι το κοντινότερο φαρμακείο;
+У меня болит голова | Έχω πονοκέφαλο
+Вызовите скорую, пожалуйста | Καλέστε ασθενοφόρο, παρακαλώ
+Я потерял телефон | Έχασα το κινητό μου
+Я забыл кошелёк | Ξέχασα το πορτοφόλι μου
+Я только что переехал сюда | Μόλις μετακόμισα εδώ
+Я работаю водителем | Δουλεύω ως οδηγός
+Я учу греческий | Μαθαίνω ελληνικά
+Я немного говорю по-гречески | Μιλάω λίγα ελληνικά
+Как это сказать по-гречески? | Πώς το λένε αυτό στα ελληνικά;
+Что это значит? | Τι σημαίνει αυτό;
+Я не расслышал | Δεν άκουσα καλά
+Говорите громче, пожалуйста | Μιλήστε πιο δυνατά, παρακαλώ
+Напишите, пожалуйста | Γράψτε το, παρακαλώ
+Подождите минуту | Περιμένετε ένα λεπτό
+Не беспокойтесь | Μην ανησυχείτε
+Я согласен | Συμφωνώ
+Мне нужно подумать | Πρέπει να το σκεφτώ
+У меня сломалась машина | Χάλασε το αυτοκίνητό μου
+Сколько стоит билет? | Πόσο κάνει το εισιτήριο;
+Когда придёт автобус? | Πότε έρχεται το λεωφορείο;
+Как пройти к остановке? | Πώς πάω στη στάση;
+Остановитесь здесь, пожалуйста | Σταματήστε εδώ, παρακαλώ
+В аэропорт, пожалуйста | Στο αεροδρόμιο, παρακαλώ
+Какой у вас номер телефона? | Ποιος είναι ο αριθμός του τηλεφώνου σας;
+Можно воспользоваться вашим телефоном? | Μπορώ να χρησιμοποιήσω το τηλέφωνό σας;
+У вас есть свободная комната? | Έχετε ελεύθερο δωμάτιο;
+Не могли бы вы мне помочь? | Θα μπορούσατε να με βοηθήσετε;
+Можно позвонить вам завтра? | Μπορώ να σας τηλεφωνήσω αύριο;
+Во сколько вы открываетесь? | Τι ώρα ανοίγετε;
+Во сколько вы закрываетесь? | Τι ώρα κλείνετε;
+Вы сегодня работаете? | Είστε ανοιχτά σήμερα;
+Вы можете мне помочь? | Μπορείτε να με βοηθήσετε;
+Спасибо вам за помощь | Σας ευχαριστώ για τη βοήθεια
+На каком этаже вы живёте? | Σε ποιον όροφο μένετε;
+Вы давно здесь живёте? | Μένετε εδώ πολύ καιρό;
+Я живу в этом доме | Μένω σε αυτή την πολυκατοικία
+У меня есть просьба | Έχω μια παράκληση
+Извините, что беспокою | Συγγνώμη που σας ενοχλώ
+Придержите дверь, пожалуйста | Κρατήστε την πόρτα, παρακαλώ`;
+// греческая часть: встроенный список «Базовый» (добавляется один раз; у нового пользователя он сразу открыт)
+(function(){
+  if(!GR)return;
+  D.seeds=D.seeds||{};
+  if(D.seeds.b1)return;
+  D.seeds.b1=1;
+  if(!Object.values(D.libs).some(l=>l.kind==="user"&&l.name.toLowerCase()==="базовый")){
+    const fresh=D.lorder.length===1&&!D.libs.my.W.length,r=parseLib(GR_SEED,"Базовый.txt");
+    if(!r.err&&r.secs){
+      let first=null;
+      r.secs.forEach(sec=>{if(sec.kind==="user"){const id=createUser(sec);if(!first)first=id}});
+      if(fresh&&first)D.ls=first;
+      enterList();activate();rc();
+    }
+  }
+  sv();
+})();
+if(FRESH)sv();
 render();
 
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
