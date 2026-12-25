@@ -1,6 +1,6 @@
 {
-  "name": "IF",
-  "short_name": "IF",
+  "name": "Poliglot IF",
+  "short_name": "Poliglot IF",
   "description": "Тренажёр слов: английский и греческий",
   "start_url": "./",
   "scope": "./",
