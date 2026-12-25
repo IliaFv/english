@@ -109,7 +109,7 @@ h3{margin:22px 0 8px;font-size:15.4px}h3 .hint{font-size:13.4px}h3.hh{font-size:
 .les.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}.les{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .dl{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f9d3cd;color:#7f1d1d;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:18px}.dl button{border:none;border-radius:8px;padding:8px 12px;font-size:16.8px}.dl .no{background:rgba(255,255,255,.75);color:#7f1d1d}.dl .yes{background:#c0392b;color:#fff}.dl .ok{background:#1f8a4c;color:#fff}.dl{flex-wrap:wrap}
 .hp{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:8px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.hp b{font-size:15.4px}.hp span{font-size:15.4px}.hp .en{color:var(--ac)}
-.les b{font-weight:700}.les>span:first-child{font-weight:400}.pc{position:relative;display:inline-block;width:2.75em;text-align:right;font-size:15.6px;font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
+.les b{font-weight:700}.les>span:first-child{font-weight:400}.pc{position:relative;flex:none;display:inline-block;margin-right:8px;width:2.75em;text-align:right;font-size:15.6px;font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
 .pc.up,.pcb.up{color:var(--ok)}.pc.dn,.pcb.dn{color:var(--no)}
 .pcb{position:absolute;right:0;bottom:calc(100% + 6px);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:3px 9px;font-size:15px;font-weight:600;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.14);z-index:6;pointer-events:none;color:var(--mut)}
 .mini{white-space:nowrap;font-size:15.6px;color:var(--mut)}.mini i{padding:4px 10px;font-size:15.6px;margin-right:4px}
@@ -7657,7 +7657,14 @@ function render(){
     (D.L.some(x=>x.fx&&vis(x).length)?"":'<p class="hint" style="pointer-events:none">Пока нет слов.</p>')+D.order.map(k=>{const x=D.L[k];if(!x||!x.fx||!vis(x).length)return"";
       if(ordEdit)return `<div class="les rw${k===MY?" on":""}" data-k="${k}" style="cursor:default"><span>${lvh(k)}</span><span style="display:flex;align-items:center;gap:10px"><span class="mini">${vis(x).length}</span>${k===MY?'<span class="hnd">≡</span>':""}</span></div>`;
       if(k===audI)return `<div class="dl" style="background:var(--card);color:var(--tx);border:1px solid var(--ac)"><span>${lvh(x.lv)}</span><span>${audMark(x)?'<button class="ok" data-a="audoff">📢 Выключить</button>':'<button class="ok" data-a="audgo">📢</button>'} <button class="no" data-a="audno" style="border:1px solid var(--bd);color:var(--tx)">Отменить</button></span></div>`;
-      return `<button class="les${k===MY?" lvr":""} ${k===D.cur?"on":""}" data-i="${k}"><span>${audMark(x)?'<span style="margin-right:8px">📢</span>':""}${lvh(x.lv)}</span>${(()=>{const c1=vis(x).length;if(x.pct==null)return `<span class="mini">${c1}</span>`;const d=x.prv!=null?x.pct-x.prv:null,cl=d>0?" up":d<0?" dn":"";return `<span style="display:flex;align-items:center;gap:8px"><span class="mini">${c1}</span><span class="pc${cl}"${d!=null?` data-a="pct" data-k="${k}"`:""}>${x.pct}%${pctI===k&&d!=null?`<span class="pcb${cl}">${d>0?"+"+d:d<0?"-"+Math.abs(d):"0"}%</span>`:""}</span></span>`})()}</button>`}).join("")+
+      {
+        const c1=vis(x).length,has=x.pct!=null;
+        const btn=`<button class="les${k===MY?" lvr":""} ${k===D.cur?"on":""}" data-i="${k}"${has?' style="flex:1;width:auto;min-width:0;margin-bottom:0"':""}><span>${audMark(x)?'<span style="margin-right:8px">📢</span>':""}${lvh(x.lv)}</span><span class="mini">${c1}</span></button>`;
+        if(!has)return btn;
+        const d=x.prv!=null?x.pct-x.prv:null,cl=d>0?" up":d<0?" dn":"";
+        return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">${btn}<span class="pc${cl}"${d!=null?` data-a="pct" data-k="${k}"`:""}>${x.pct}%${pctI===k&&d!=null?`<span class="pcb${cl}">${d>0?"+"+d:d<0?"-"+Math.abs(d):"0"}%</span>`:""}</span></div>`;
+      }
+    }).join("")+
     '<p class="hint" style="pointer-events:none;margin-top:4px">'+(ordEdit?"Тяни «Мои слова» за ≡ вверх или вниз, потом нажми «Готово».":"Удерживай «Мои слова», чтобы переместить их в списке.")+'</p>'+
     (ordEdit?`<button class="next" data-a="ordx" style="margin-top:8px">Готово</button>`:`<button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px;margin-top:8px" data-a="pc">Закрыть</button>`)+`</div>`;
   }else if(id==null){
