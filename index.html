@@ -6780,7 +6780,7 @@ try{
 const GR=LANG==="el";
 const LN=GR?{n:"Греческий",pe:"по-гречески",acc:"греческую",tr:"Греческий тренажёр",ph:"Ελληνικά",bcp:"el-GR",pfx:"el",code:"el"}:{n:"Английский",pe:"по-английски",acc:"английскую",tr:"Английский тренажёр",ph:"English",bcp:"en-US",pfx:"en",code:"en"};
 try{if(GR)document.body.classList.add("gk")}catch(e){}
-let langPick=FIRST,lpI=null,pctI=null,pcT=null,menuOpen=false,noSv=false,cbM="",bkPend=null,remindOpen=false,erOpen=false,rdOpen=false;
+let langPick=FIRST,lpI=null,libAsk=false,pctI=null,pcT=null,menuOpen=false,noSv=false,cbM="",bkPend=null,remindOpen=false,erOpen=false,rdOpen=false;
 try{if(localStorage.getItem("trainer-mo")==="1"){menuOpen=true;localStorage.setItem("trainer-mo","")}}catch(e){}
 try{const n=Date.now(),g=k=>+localStorage.getItem(k)||0;if(!g("trainer-bk0"))localStorage.setItem("trainer-bk0",String(n));remindOpen=n-Math.max(g("trainer-bk"),g("trainer-bks"),g("trainer-bk0"))>=5*864e5}catch(e){}
 let MY=6,NL=7,NLV=6;   // MY — уровень «Мои слова» активного списка (−1 у общего списка «Мои слова»), NLV — число обычных уровней, NL — уровней вместе с «Мои слова»
@@ -7364,16 +7364,33 @@ function libSummary(res){
     return "<b>"+esc(sec.name)+"</b> — "+sec.rows.length+(sec.my.length?" + "+sec.my.length+" своих":"")+" сл. · "+act;
   }).join("<br>");
 }
-async function shareLib(){
+const lsnGet=id=>{try{return(JSON.parse(localStorage.getItem("trainer-lsn")||"{}"))[id]||null}catch(e){return null}};
+const lsnSet=(id,n)=>{try{const o=JSON.parse(localStorage.getItem("trainer-lsn")||"{}");o[id]={n,d:Date.now()};localStorage.setItem("trainer-lsn",JSON.stringify(o))}catch(e){}};
+async function shareLib(mode){
   const lib=D.libs[D.ls]||D.libs[FB()],t=libText(lib.id),n=lib.W.length;
   const name=(lib.name.replace(/[\\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()||"list")+".txt";
   clearTimeout(bT);
-  const r=await saveFileUI(name,t,"text/plain",lib.name);
-  if(r==="abort"){bM="";render();return}
-  if(r==="share"||r==="picker"){bM="Готово ✅ · слов: "+n;bShow="";bT=setTimeout(()=>{bM="";render()},3000);render();return}
-  if(r==="download"){bM="Файл сохранён в «Загрузки» ✅ · слов: "+n;bShow="";bT=setTimeout(()=>{bM="";render()},4000);render();return}
+  const done=m=>{libAsk=false;bM=m;bShow="";bT=setTimeout(()=>{bM="";render()},3500);render()};
+  let skip=mode==="share";
+  if(!IOS&&window.showSaveFilePicker&&mode!=="share"){
+    if(!mode&&lsnGet(lib.id)){libAsk=true;render();return}
+    if(mode==="rep"){
+      try{const h=await bkH(false,null,"list:"+lib.id);if(h&&h.requestPermission&&(await h.requestPermission({mode:"readwrite"}))==="granted"){await bkW(h,t);lsnSet(lib.id,h.name||name);done("Файл заменён ✅ · слов: "+n);return}}catch(e){}
+    }
+    try{
+      const h=await window.showSaveFilePicker({suggestedName:name,types:[{description:"Список слов",accept:{"text/plain":[".txt"]}}]});
+      await bkW(h,t);lsnSet(lib.id,h.name||name);
+      try{await bkH(true,h,"list:"+lib.id)}catch(e){}
+      done("Готово ✅ · слов: "+n);return;
+    }catch(e){if(e&&e.name==="AbortError"){libAsk=false;bM="";render();return}skip=true}
+  }
+  const r=await saveFileUI(name,t,"text/plain",lib.name,skip);
+  if(r==="abort"){libAsk=false;bM="";render();return}
+  if(r==="share"||r==="picker"){done("Готово ✅ · слов: "+n);return}
+  if(r==="download"){done("Файл сохранён в «Загрузки» ✅ · слов: "+n);return}
   let ok=false;
   try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+  libAsk=false;
   if(ok){bM="Скопировано ✅ · слов: "+n+". Вставь в заметку или в чат.";bShow="";bT=setTimeout(()=>{bM="";render()},4000)}
   else{bM="Не удалось сохранить. Выдели текст ниже и скопируй вручную.";bShow=t}
   render();
@@ -7435,7 +7452,7 @@ function libHTML(){
     return h;
   }).join("");
   return `<div class="wdim" data-a="libx"></div><div class="ws" style="max-height:84vh;overflow-y:auto"><div class="whr" style="margin-bottom:33.5px"><button class="ib" data-a="bl2">Загрузить</button><div class="wh whw" style="font-size:22px">Библиотека</div><button class="ib" data-a="lsv">Сохранить</button></div>
-  ${bM?`<div class="fb ${/^(Скопировано|Готово|Файл)/.test(bM)?"ok":"no"}" style="font-size:15px;margin:0 0 8px">${esc(bM)}</div>`:""}${bShow?`<textarea readonly class="ei" rows="6" style="font-size:13px;text-align:left;margin-bottom:8px">${esc(bShow)}</textarea>`:""}
+  ${libAsk?(()=>{const lb=D.libs[D.ls]||D.libs[FB()],pv=lsnGet(lb.id),pd=pv&&pv.d?new Date(pv.d).toLocaleDateString("ru-RU"):"";return `<div style="border:1px solid var(--bd);border-radius:12px;padding:10px 10px 4px;margin-bottom:10px;background:var(--card)"><div style="margin-bottom:6px;font-size:17px"><b>Куда сохранить «${esc(lb.name)}»?</b></div><p class="hint" style="pointer-events:none;margin:0 0 8px">Прошлая копия «${esc(pv&&pv.n||lb.name)}» сохранена${pd?" "+pd:""}.</p><button class="les" data-a="lbrep"><span><b>Заменить прошлую копию</b><br><span class="sub">запись в тот же файл</span></span><span>›</span></button><button class="les" data-a="lbboth"><span><b>Выбрать другое место</b><br><span class="sub">папка на телефоне, Google Диск и др.</span></span><span>›</span></button><button class="les" data-a="lbsh"><span><b>Отправить через «Поделиться»</b><br><span class="sub">облако, почта, мессенджеры</span></span><span>›</span></button><button class="ib" data-a="lbx" style="width:100%;margin:2px 0 6px;padding:10px;font-size:16px">Отмена</button></div>`})():""}${bM?`<div class="fb ${/^(Скопировано|Готово|Файл)/.test(bM)?"ok":"no"}" style="font-size:15px;margin:0 0 8px">${esc(bM)}</div>`:""}${bShow?`<textarea readonly class="ei" rows="6" style="font-size:13px;text-align:left;margin-bottom:8px">${esc(bShow)}</textarea>`:""}
   ${rows}<p class="hint" style="pointer-events:none;margin:6px 0 8px">${libMv?`Тяни «${esc(D.libs[libMv].name)}» за ≡ вверх или вниз, потом нажми «Готово».`:"Удерживай свой список, чтобы переместить, переименовать или удалить."}</p>
   ${libMv?'<button class="next" data-a="lmvx">Готово</button>':'<button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px" data-a="libx">Закрыть</button>'}</div>`;
 }
@@ -7446,7 +7463,7 @@ function renHTML(){
   <div class="eb"><button data-a="rnx">Отмена</button><button class="sv" data-a="rnk">Готово</button></div></div>`;
 }
 function openList(id){
-  lvmOpen=false;libAct=null;libDel=null;libMw=null;resetB();
+  lvmOpen=false;libAct=null;libDel=null;libMw=null;libAsk=false;resetB();
   if(id!==D.ls)setList(id);
   render();
 }
@@ -7471,7 +7488,7 @@ const BKK=["trainer-en-4","trainer-el-1"];
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent||"")||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const APPN="Poliglot IF";
 const bkIDB=()=>new Promise((res,rej)=>{try{const q=indexedDB.open("trainer-bk",1);q.onupgradeneeded=()=>q.result.createObjectStore("h");q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}});
-const bkH=async(put,v)=>{const db=await bkIDB();return new Promise((res,rej)=>{const st=db.transaction("h",put?"readwrite":"readonly").objectStore("h"),r=put?st.put(v,"last"):st.get("last");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})};
+const bkH=async(put,v,key)=>{const db=await bkIDB();return new Promise((res,rej)=>{const st=db.transaction("h",put?"readwrite":"readonly").objectStore("h"),r=put?st.put(v,key||"last"):st.get(key||"last");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})};
 const bkW=async(h,t)=>{const w=await h.createWritable();await w.write(t);await w.close()};
 async function saveFileUI(name,t,mime,title,skipPicker){
   let f=null;try{f=new File([t],name,{type:mime})}catch(e){}
@@ -7491,8 +7508,8 @@ async function bkSave(mode){
   const name=APPN+(IOS?".txt":".json"),mime=IOS?"text/plain":"application/json";
   const fin=m=>{try{localStorage.setItem("trainer-bk",String(Date.now()))}catch(e){}remindOpen=false;menuOpen=true;cbM=m;render()};
   const back=()=>{cbM="";menuOpen=true;render()};
-  let skip=false;
-  if(!IOS&&window.showSaveFilePicker){
+  let skip=mode==="share";
+  if(!IOS&&window.showSaveFilePicker&&mode!=="share"){
     let prev=null;try{prev=JSON.parse(localStorage.getItem("trainer-bkn")||"null")}catch(e){}
     if(!mode&&prev){menuOpen="o";render();return}
     if(mode==="rep"){
@@ -7608,10 +7625,11 @@ function render(){
     ${cbM?`<p class="hint" style="pointer-events:none;margin:10px 0 0">${esc(cbM)}</p>`:""}</div>`;
   }else if(menuOpen==="o"){
     const pv=(()=>{try{return JSON.parse(localStorage.getItem("trainer-bkn")||"null")}catch(e){return null}})(),pd=pv&&pv.d?new Date(pv.d).toLocaleDateString("ru-RU"):"";
-    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Такой файл уже существует</div>
-    <p class="hint" style="pointer-events:none;margin:0 0 8px">Копия «${esc(pv&&pv.n||APPN)}» уже сохранялась${pd?" ("+pd+")":""}. Заменить её или оставить оба файла?</p>
-    <button class="next" style="background:var(--ok)" data-a="bkrep">Заменить</button>
-    <button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="bkboth">Оставить оба</button>
+    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Куда сохранить копию?</div>
+    <p class="hint" style="pointer-events:none;margin:0 0 8px">Прошлая копия «${esc(pv&&pv.n||APPN)}» сохранена${pd?" "+pd:""}.</p>
+    <button class="les" data-a="bkrep"><span><b>Заменить прошлую копию</b><br><span class="sub">запись в тот же файл</span></span><span>›</span></button>
+    <button class="les" data-a="bkboth"><span><b>Выбрать другое место</b><br><span class="sub">папка на телефоне, Google Диск и др.</span></span><span>›</span></button>
+    <button class="les" data-a="bksh"><span><b>Отправить через «Поделиться»</b><br><span class="sub">облако, почта, мессенджеры</span></span><span>›</span></button>
     <button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="mback">Отмена</button></div>`;
   }else if(menuOpen==="r"){
     const dt=bkPend&&bkPend.o.date?new Date(bkPend.o.date):null,ds=dt&&!isNaN(dt)?dt.toLocaleDateString("ru-RU"):"";
@@ -7715,6 +7733,7 @@ document.addEventListener("click",e=>{
   else if(a==="bksv"){cbM="";bkSave()}
   else if(a==="bkrep"){bkSave("rep")}
   else if(a==="bkboth"){bkSave("both")}
+  else if(a==="bksh"){bkSave("share")}
   else if(a==="bkrs"){cbM="";bkPick()}
   else if(a==="bkgo"){bkGo()}
   else if(a==="rmsv"){try{localStorage.setItem("trainer-bks",String(Date.now()))}catch(e){}remindOpen=false;cbM="";menuOpen=true;render();bkSave()}
@@ -7731,10 +7750,11 @@ document.addEventListener("click",e=>{
   else if(a==="tl"){pickOpen=!pickOpen;resetB();addOpen=false;showCW=false;cwI=null;render()}
   else if(a==="pc"){pickOpen=false;resetB();render()}
   else if(a==="bs")shareLib();
-  else if(a==="lib"){lvmOpen=false;libOpen=true;libMv=null;libMw=null;libAct=null;libDel=null;bM="";bShow="";render()}
-  else if(a==="libx"){libOpen=false;libMv=null;libMw=null;libAct=null;libDel=null;bM="";bShow="";render()}
+  else if(a==="lib"){lvmOpen=false;libOpen=true;libMv=null;libMw=null;libAsk=false;libAct=null;libDel=null;bM="";bShow="";render()}
+  else if(a==="libx"){libOpen=false;libMv=null;libMw=null;libAsk=false;libAct=null;libDel=null;bM="";bShow="";render()}
   else if(a==="bl2"){libOpen=false;pickOpen=true;loadOpen=true;lRes=null;bM="";bShow="";render()}
   else if(a==="lsv")shareLib();
+  else if(a==="lbrep")shareLib("rep");else if(a==="lbboth")shareLib("both");else if(a==="lbsh")shareLib("share");else if(a==="lbx"){libAsk=false;render()}
   else if(a==="lrn"){const lib=D.libs[libAct];if(lib){renOpen=libAct;renT=lib.name;renM="";libOpen=false;libAct=null;render();setTimeout(()=>{const i=document.getElementById("rn");if(i){i.focus();i.select()}},0)}}
   else if(a==="ldl"){libDel=libAct;libAct=null;render()}else if(a==="lmv"){libMv=libAct;libAct=null;render()}else if(a==="lmvx"){libMv=null;render()}
   else if(a==="lnx"){libDel=null;render()}
