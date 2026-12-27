@@ -7371,8 +7371,8 @@ async function shareLib(mode){
   const done=m=>{bM=m;bShow="";bT=setTimeout(()=>{bM="";render()},3500);render()};
   const r=await saveFileUI(name,t,"text/plain",lib.name,true);
   if(r==="abort"){bM="";render();return}
-  if(r==="share"||r==="picker"){done("Готово ✅ · слов: "+n);return}
-  if(r==="download"||r==="fell"){done((r==="fell"?"Выбранное место не приняло файл (он получился пустым), поэтому список сохранён в «Загрузки» ✅":"Файл сохранён в «Загрузки» ✅")+" · слов: "+n);return}
+  if(r==="share"||r==="picker"){done("Готово ✅ · слов: "+n+(r==="picker"?saveInfo():""));return}
+  if(r==="download"||r==="fell"){done((r==="fell"?"Выбранное место не приняло файл (он получился пустым), поэтому список сохранён в «Загрузки» ✅":"Файл сохранён в «Загрузки» ✅")+saveInfo()+" · слов: "+n);return}
   let ok=false;
   try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
   if(ok){bM="Скопировано ✅ · слов: "+n+". Вставь в заметку или в чат.";bShow="";bT=setTimeout(()=>{bM="";render()},4000)}
@@ -7473,17 +7473,21 @@ const IOS=/iP(hone|ad|od)/.test(navigator.userAgent||"")||(navigator.platform===
 const APPN="Poliglot IF";
 const bkIDB=()=>new Promise((res,rej)=>{try{const q=indexedDB.open("trainer-bk",1);q.onupgradeneeded=()=>q.result.createObjectStore("h");q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}});
 const bkH=async(put,v,key)=>{const db=await bkIDB();return new Promise((res,rej)=>{const st=db.transaction("h",put?"readwrite":"readonly").objectStore("h"),r=put?st.put(v,key||"last"):st.get(key||"last");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})};
+let lastSave=null;
+const fmtSz=n=>n<1024?n+" Б":(n/1024).toFixed(1).replace(".",",")+" КБ";
+const saveInfo=()=>lastSave?": «"+lastSave.name+"», "+fmtSz(lastSave.size):"";
 const bkW=async(h,t)=>{
   const blob=new Blob([t],{type:"text/plain"});let err=null;
   try{const w=await h.createWritable();await w.write(blob);await w.close()}catch(e){err=e}
   let ok=!err;
   try{const f=await h.getFile();ok=f.size===blob.size}catch(e){}
   if(!ok){try{if(h.remove)await h.remove()}catch(e){}const e=new Error("Файл получился пустым");e.name="EmptyWrite";throw e}
+  return blob.size;
 };
 async function saveFileUI(name,t,mime,title,pick){
-  let fell=false;
+  let fell=false,chosen=null;
   if(pick&&!IOS&&window.showSaveFilePicker){
-    try{const h=await window.showSaveFilePicker({suggestedName:name});await bkW(h,t);return"picker"}catch(e){if(e&&e.name==="AbortError")return"abort";fell=true}
+    try{const h=await window.showSaveFilePicker({suggestedName:name});chosen=h.name||null;const sz=await bkW(h,t);lastSave={name:chosen||name,size:sz};return"picker"}catch(e){if(e&&e.name==="AbortError")return"abort";fell=true}
   }
   if(IOS){
     let f=null;try{f=new File([t],name,{type:mime})}catch(e){}
@@ -7491,7 +7495,7 @@ async function saveFileUI(name,t,mime,title,pick){
       try{await navigator.share({files:[f],title:title});return"share"}catch(e){if(e&&e.name==="AbortError")return"abort"}
     }
   }
-  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},1500);return fell?"fell":"download"}catch(e){}
+  try{const a=document.createElement("a");const bl=new Blob([t],{type:mime});a.href=URL.createObjectURL(bl);a.download=chosen||name;lastSave={name:chosen||name,size:bl.size};document.body.appendChild(a);a.click();setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},1500);return fell?"fell":"download"}catch(e){}
   return"fail";
 }
 async function bkSave(mode){
@@ -7504,7 +7508,7 @@ async function bkSave(mode){
   const r=await saveFileUI(name,t,mime,APPN,true);
   if(r==="abort"){back();return}
   if(r==="fail"){cbM="Не удалось сохранить файл.";menuOpen=true;render();return}
-  fin(r==="download"?"Файл сохранён в «Загрузки» ✅":r==="fell"?"Выбранное место не приняло файл (он получился пустым), поэтому копия сохранена в «Загрузки» ✅":"Готово ✅ Копия сохранена");
+  fin(r==="download"?"Файл сохранён в «Загрузки» ✅"+saveInfo():r==="fell"?"Выбранное место не приняло файл (он получился пустым), поэтому копия сохранена в «Загрузки» ✅"+saveInfo():"Готово ✅ Копия сохранена"+(r==="picker"?saveInfo():""));
 }
 function bkPick(){
   const i=document.createElement("input");i.type="file";i.accept=".json,application/json,text/plain";i.style.cssText="position:fixed;top:0;left:0;opacity:0;width:1px;height:1px";
