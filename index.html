@@ -7364,33 +7364,17 @@ function libSummary(res){
     return "<b>"+esc(sec.name)+"</b> — "+sec.rows.length+(sec.my.length?" + "+sec.my.length+" своих":"")+" сл. · "+act;
   }).join("<br>");
 }
-const lsnGet=id=>{try{return(JSON.parse(localStorage.getItem("trainer-lsn")||"{}"))[id]||null}catch(e){return null}};
-const lsnSet=(id,n)=>{try{const o=JSON.parse(localStorage.getItem("trainer-lsn")||"{}");o[id]={n,d:Date.now()};localStorage.setItem("trainer-lsn",JSON.stringify(o))}catch(e){}};
 async function shareLib(mode){
   const lib=D.libs[D.ls]||D.libs[FB()],t=libText(lib.id),n=lib.W.length;
   const name=(lib.name.replace(/[\\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()||"list")+".txt";
   clearTimeout(bT);
-  const done=m=>{libAsk=false;bM=m;bShow="";bT=setTimeout(()=>{bM="";render()},3500);render()};
-  let skip=mode==="share";
-  if(!IOS&&window.showSaveFilePicker&&mode!=="share"){
-    if(!mode&&lsnGet(lib.id)){libAsk=true;render();return}
-    if(mode==="rep"){
-      try{const h=await bkH(false,null,"list:"+lib.id);if(h&&h.requestPermission&&(await h.requestPermission({mode:"readwrite"}))==="granted"){await bkW(h,t);lsnSet(lib.id,h.name||name);done("Файл заменён ✅ · слов: "+n);return}}catch(e){}
-    }
-    try{
-      const h=await window.showSaveFilePicker({suggestedName:name,types:[{description:"Список слов",accept:{"text/plain":[".txt"]}}]});
-      await bkW(h,t);lsnSet(lib.id,h.name||name);
-      try{await bkH(true,h,"list:"+lib.id)}catch(e){}
-      done("Готово ✅ · слов: "+n);return;
-    }catch(e){if(e&&e.name==="AbortError"){libAsk=false;bM="";render();return}skip=true}
-  }
-  const r=await saveFileUI(name,t,"text/plain",lib.name,skip);
-  if(r==="abort"){libAsk=false;bM="";render();return}
+  const done=m=>{bM=m;bShow="";bT=setTimeout(()=>{bM="";render()},3500);render()};
+  const r=await saveFileUI(name,t,"text/plain",lib.name,mode==="pick");
+  if(r==="abort"){bM="";render();return}
   if(r==="share"||r==="picker"){done("Готово ✅ · слов: "+n);return}
-  if(r==="download"){done("Файл сохранён в «Загрузки» ✅ · слов: "+n);return}
+  if(r==="download"||r==="fell"){done((r==="fell"?"Выбранное место не приняло файл (он получился пустым), поэтому список сохранён в «Загрузки» ✅":"Файл сохранён в «Загрузки» ✅")+" · слов: "+n);return}
   let ok=false;
   try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
-  libAsk=false;
   if(ok){bM="Скопировано ✅ · слов: "+n+". Вставь в заметку или в чат.";bShow="";bT=setTimeout(()=>{bM="";render()},4000)}
   else{bM="Не удалось сохранить. Выдели текст ниже и скопируй вручную.";bShow=t}
   render();
@@ -7452,7 +7436,7 @@ function libHTML(){
     return h;
   }).join("");
   return `<div class="wdim" data-a="libx"></div><div class="ws" style="max-height:84vh;overflow-y:auto"><div class="whr" style="margin-bottom:33.5px"><button class="ib" data-a="bl2">Загрузить</button><div class="wh whw" style="font-size:22px">Библиотека</div><button class="ib" data-a="lsv">Сохранить</button></div>
-  ${libAsk?(()=>{const lb=D.libs[D.ls]||D.libs[FB()],pv=lsnGet(lb.id),pd=pv&&pv.d?new Date(pv.d).toLocaleDateString("ru-RU"):"";return `<div style="border:1px solid var(--bd);border-radius:12px;padding:10px 10px 4px;margin-bottom:10px;background:var(--card)"><div style="margin-bottom:6px;font-size:17px"><b>Куда сохранить «${esc(lb.name)}»?</b></div><p class="hint" style="pointer-events:none;margin:0 0 8px">Прошлая копия «${esc(pv&&pv.n||lb.name)}» сохранена${pd?" "+pd:""}.</p><button class="les" data-a="lbrep"><span><b>Заменить прошлую копию</b><br><span class="sub">запись в тот же файл</span></span><span>›</span></button><button class="les" data-a="lbboth"><span><b>Выбрать другое место</b><br><span class="sub">папка на телефоне, Google Диск и др.</span></span><span>›</span></button><button class="ib" data-a="lbx" style="width:100%;margin:2px 0 6px;padding:10px;font-size:16px">Отмена</button></div>`})():""}${bM?`<div class="fb ${/^(Скопировано|Готово|Файл)/.test(bM)?"ok":"no"}" style="font-size:15px;margin:0 0 8px">${esc(bM)}</div>`:""}${bShow?`<textarea readonly class="ei" rows="6" style="font-size:13px;text-align:left;margin-bottom:8px">${esc(bShow)}</textarea>`:""}
+  ${bM?`<div class="fb ${/^(Скопировано|Готово|Файл)/.test(bM)?"ok":"no"}" style="font-size:15px;margin:0 0 8px">${esc(bM)}</div>`:""}${bShow?`<textarea readonly class="ei" rows="6" style="font-size:13px;text-align:left;margin-bottom:8px">${esc(bShow)}</textarea>`:""}
   ${rows}<p class="hint" style="pointer-events:none;margin:6px 0 8px">${libMv?`Тяни «${esc(D.libs[libMv].name)}» за ≡ вверх или вниз, потом нажми «Готово».`:"Удерживай свой список, чтобы переместить, переименовать или удалить."}</p>
   ${libMv?'<button class="next" data-a="lmvx">Готово</button>':'<button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px" data-a="libx">Закрыть</button>'}</div>`;
 }
@@ -7489,16 +7473,25 @@ const IOS=/iP(hone|ad|od)/.test(navigator.userAgent||"")||(navigator.platform===
 const APPN="Poliglot IF";
 const bkIDB=()=>new Promise((res,rej)=>{try{const q=indexedDB.open("trainer-bk",1);q.onupgradeneeded=()=>q.result.createObjectStore("h");q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}});
 const bkH=async(put,v,key)=>{const db=await bkIDB();return new Promise((res,rej)=>{const st=db.transaction("h",put?"readwrite":"readonly").objectStore("h"),r=put?st.put(v,key||"last"):st.get(key||"last");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})};
-const bkW=async(h,t)=>{const w=await h.createWritable();await w.write(t);await w.close()};
-async function saveFileUI(name,t,mime,title,skipPicker){
-  let f=null;try{f=new File([t],name,{type:mime})}catch(e){}
-  if(!IOS&&!skipPicker&&window.showSaveFilePicker){
-    try{const h=await window.showSaveFilePicker({suggestedName:name});await bkW(h,t);return"picker"}catch(e){if(e&&e.name==="AbortError")return"abort"}
+const bkW=async(h,t)=>{
+  const blob=new Blob([t],{type:"text/plain"});let err=null;
+  try{const w=await h.createWritable();await w.write(blob);await w.close()}catch(e){err=e}
+  let ok=!err;
+  try{const f=await h.getFile();ok=f.size===blob.size}catch(e){}
+  if(!ok){try{if(h.remove)await h.remove()}catch(e){}const e=new Error("Файл получился пустым");e.name="EmptyWrite";throw e}
+};
+async function saveFileUI(name,t,mime,title,pick){
+  let fell=false;
+  if(pick&&!IOS&&window.showSaveFilePicker){
+    try{const h=await window.showSaveFilePicker({suggestedName:name});await bkW(h,t);return"picker"}catch(e){if(e&&e.name==="AbortError")return"abort";fell=true}
   }
-  if(navigator.share&&f&&navigator.canShare&&navigator.canShare({files:[f]})){
-    try{await navigator.share({files:[f],title:title});return"share"}catch(e){if(e&&e.name==="AbortError")return"abort"}
+  if(IOS){
+    let f=null;try{f=new File([t],name,{type:mime})}catch(e){}
+    if(navigator.share&&f&&navigator.canShare&&navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f],title:title});return"share"}catch(e){if(e&&e.name==="AbortError")return"abort"}
+    }
   }
-  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},1500);return"download"}catch(e){}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},1500);return fell?"fell":"download"}catch(e){}
   return"fail";
 }
 async function bkSave(mode){
@@ -7508,31 +7501,17 @@ async function bkSave(mode){
   const name=APPN+(IOS?".txt":".json"),mime=IOS?"text/plain":"application/json";
   const fin=m=>{try{localStorage.setItem("trainer-bk",String(Date.now()))}catch(e){}remindOpen=false;menuOpen=true;cbM=m;render()};
   const back=()=>{cbM="";menuOpen=true;render()};
-  let skip=mode==="share";
-  if(!IOS&&window.showSaveFilePicker&&mode!=="share"){
-    let prev=null;try{prev=JSON.parse(localStorage.getItem("trainer-bkn")||"null")}catch(e){}
-    if(!mode&&prev){menuOpen="o";render();return}
-    if(mode==="rep"){
-      try{const h=await bkH(false);if(h&&h.requestPermission&&(await h.requestPermission({mode:"readwrite"}))==="granted"){await bkW(h,t);fin("Файл заменён ✅");return}}catch(e){}
-    }
-    try{
-      const h=await window.showSaveFilePicker({suggestedName:name,types:[{description:APPN,accept:{"application/json":[".json"]}}]});
-      await bkW(h,t);
-      try{localStorage.setItem("trainer-bkn",JSON.stringify({n:h.name||name,d:Date.now()}))}catch(e){}
-      try{await bkH(true,h)}catch(e){}
-      fin("Готово ✅ Файл сохранён");return;
-    }catch(e){if(e&&e.name==="AbortError"){back();return}skip=true}
-  }
-  const r=await saveFileUI(name,t,mime,APPN,skip);
+  const r=await saveFileUI(name,t,mime,APPN,mode==="pick");
   if(r==="abort"){back();return}
   if(r==="fail"){cbM="Не удалось сохранить файл.";menuOpen=true;render();return}
-  fin(r==="download"?"Файл сохранён в «Загрузки» ✅":"Готово ✅ Копия сохранена");
+  fin(r==="download"?"Файл сохранён в «Загрузки» ✅":r==="fell"?"Выбранное место не приняло файл (он получился пустым), поэтому копия сохранена в «Загрузки» ✅":"Готово ✅ Копия сохранена");
 }
 function bkPick(){
   const i=document.createElement("input");i.type="file";i.accept=".json,application/json,text/plain";i.style.cssText="position:fixed;top:0;left:0;opacity:0;width:1px;height:1px";
   i.onchange=()=>{
     const f=i.files&&i.files[0];try{i.remove()}catch(e){}
     if(!f)return;
+    if(f.size===0){cbM="Файл «"+f.name+"» пустой (0 байт). Выбери другой файл копии: посмотри в списке дату и размер.";menuOpen=true;render();return}
     const rd=new FileReader();
     rd.onload=()=>{
       try{
@@ -7559,6 +7538,7 @@ function pickFile(){
   i.onchange=()=>{
     const f=i.files&&i.files[0];try{i.remove()}catch(e){}
     if(!f)return;
+    if(f.size===0){bM="Файл «"+f.name+"» пустой (0 байт). Выбери другой файл.";render();return}
     const rd=new FileReader();
     rd.onload=()=>{lT=String(rd.result||"");const r=parseLib(lT,f.name);if(r.err){bM=r.err}else{lRes=r;bM=""}render()};
     rd.onerror=()=>{bM="Не удалось прочитать файл.";render()};
@@ -7614,7 +7594,7 @@ function render(){
     <button class="les" data-a="era"><span><b>Из всех ошибок</b></span><span class="cnt">${e.all.length}</span></button>
     <button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px;margin-top:8px" data-a="erx">Закрыть</button></div>`;
   }else if(menuOpen==="i"){
-    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:24px;padding:14px 4px 10px">Инструкция</div><ol class="ins"><li>Долгое нажатие на слово «Уровни» в подменю «Уровни» меняет направление перевода.</li><li>Нажми на 🎤 и скажи перевод вслух: на каждое слово даётся 3 попытки. Если не знаешь — нажми на слово: откроется перевод, а слово попадёт в ошибки. В случаях, когда микрофон не может распознать речь, слово можно внести вручную.</li><li>Нажми на ❌ — создастся новый урок из ошибок. Если часть ошибок уже вошла в созданный ранее урок из ошибок, приложение предложит выбрать: урок «из новых ошибок» или «из всех ошибок».</li><li>Кнопка 🔀 — сброс всех уроков (и перемешивает слова на этом уровне).</li><li>Когда урок пройден, кнопка «Пройти урок заново» перемешивает слова. В режиме «иностранный → русский» долгое нажатие на сам урок в списке уроков (внизу) меняет направление только у этого урока на «Русский → иностранный» (слова перемешиваются); в кнопке урока появляется значок со стрелкой и флагом. Уроки из ошибок, созданные из такого урока, остаются в том же направлении.</li><li>Кнопка «+» — добавить слово (оно попадёт в «Мои слова»).</li><li>Кнопка 📋 — добавить слова списком (они попадут в «Мои слова»).</li><li>Кнопка ✏️ — исправить слово: можно изменить и русское, и иностранное.</li><li>Кнопка ${starSvg(false)} — слово попадает в список «Мои слова».</li><li>Кнопка «Скрыть» — слово попадает в список скрытых (под уроками). Долгим нажатием на слово в этом списке его можно вернуть или удалить окончательно.</li><li>В режиме перевода иностранный → русский в подменю «Уровни» кнопка 📢 переводит иностранные слова в режим озвучки. При долгом нажатии на уровень его можно перевести в обычный уровень и наоборот.</li><li>В «Библиотеке» кнопка «Сохранить» сохраняет текущий список в выбранное место, а кнопка «Загрузить» загружает выбранный файл. Файл должен быть в формате txt: одна пара на одной строке, порядок любой — русское слово | перевод или перевод | русское слово.</li><li>В «Библиотеке» долгим нажатием на список его можно удалить или переместить выше или ниже. Кнопка «Библиотека» находится в подменю «Уровни», а в списке Oxford — справа вверху в виде кнопки 💾. Долгое нажатие на «Мои слова» добавляет кнопку «Переместить слова»: слова переносятся в новый список «Список МС» или в выбранный список и удаляются из «Мои слова».</li></ol><button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:20px;margin-top:8px" data-a="mback">Назад</button></div>`;
+    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:24px;padding:14px 4px 10px">Инструкция</div><ol class="ins"><li>Долгое нажатие на слово «Уровни» в подменю «Уровни» меняет направление перевода.</li><li>Нажми на 🎤 и скажи перевод вслух: на каждое слово даётся 3 попытки. Если не знаешь — нажми на слово: откроется перевод, а слово попадёт в ошибки. В случаях, когда микрофон не может распознать речь, слово можно внести вручную.</li><li>Нажми на ❌ — создастся новый урок из ошибок. Если часть ошибок уже вошла в созданный ранее урок из ошибок, приложение предложит выбрать: урок «из новых ошибок» или «из всех ошибок».</li><li>Кнопка 🔀 — сброс всех уроков (и перемешивает слова на этом уровне).</li><li>Когда урок пройден, кнопка «Пройти урок заново» перемешивает слова. В режиме «иностранный → русский» долгое нажатие на сам урок в списке уроков (внизу) меняет направление только у этого урока на «Русский → иностранный» (слова перемешиваются); в кнопке урока появляется значок со стрелкой и флагом. Уроки из ошибок, созданные из такого урока, остаются в том же направлении.</li><li>Кнопка «+» — добавить слово (оно попадёт в «Мои слова»).</li><li>Кнопка 📋 — добавить слова списком (они попадут в «Мои слова»).</li><li>Кнопка ✏️ — исправить слово: можно изменить и русское, и иностранное.</li><li>Кнопка ${starSvg(false)} — слово попадает в список «Мои слова».</li><li>Кнопка «Скрыть» — слово попадает в список скрытых (под уроками). Долгим нажатием на слово в этом списке его можно вернуть или удалить окончательно.</li><li>В режиме перевода иностранный → русский в подменю «Уровни» кнопка 📢 переводит иностранные слова в режим озвучки. При долгом нажатии на уровень его можно перевести в обычный уровень и наоборот.</li><li>В «Библиотеке» кнопка «Сохранить» сохраняет текущий список в файл (на Android в «Загрузки», на iPhone через «Сохранить в Файлы»), а кнопка «Загрузить» загружает выбранный файл. Файл должен быть в формате txt: одна пара на одной строке, порядок любой — русское слово | перевод или перевод | русское слово.</li><li>В «Библиотеке» долгим нажатием на список его можно удалить или переместить выше или ниже. Кнопка «Библиотека» находится в подменю «Уровни», а в списке Oxford — справа вверху в виде кнопки 💾. Долгое нажатие на «Мои слова» добавляет кнопку «Переместить слова»: слова переносятся в новый список «Список МС» или в выбранный список и удаляются из «Мои слова».</li></ol><button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:20px;margin-top:8px" data-a="mback">Назад</button></div>`;
   }else if(menuOpen===true){
     h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Меню</div>
     <p class="hint" style="pointer-events:none;margin:0 0 8px">Язык изучения</p>
@@ -7622,14 +7602,8 @@ function render(){
     <button class="les" data-a="minst" style="line-height:21px"><span><b style="font-size:21.6px">Инструкция</b></span><span>›</span></button><button class="next" style="background:var(--ok);border:1px solid var(--ok);color:#fff;font-size:18px;font-weight:400;padding:10px 12px;margin-top:8px" data-a="mnuc">Закрыть</button>
     <div style="font-size:21.6px;color:#f87171;margin:20px 0 8px;font-weight:600">Копия данных</div>
     <div style="display:flex;gap:10px"><button class="next" style="flex:1;width:auto;margin:0;padding:12px 6px;background:none;border:1px solid var(--bd);color:var(--tx);font-size:17px;font-weight:600" data-a="bkrs">Восстановить</button><button class="next" style="flex:1;width:auto;margin:0;padding:12px 6px;background:none;border:1px solid var(--bd);color:var(--tx);font-size:17px;font-weight:600" data-a="bksv">Сохранить всё</button></div>
+    ${IOS?"":`<button class="ib" data-a="bkpick" style="width:100%;margin-top:10px;padding:10px;font-size:16px">Сохранить в другую папку</button>`}
     ${cbM?`<p class="hint" style="pointer-events:none;margin:10px 0 0">${esc(cbM)}</p>`:""}</div>`;
-  }else if(menuOpen==="o"){
-    const pv=(()=>{try{return JSON.parse(localStorage.getItem("trainer-bkn")||"null")}catch(e){return null}})(),pd=pv&&pv.d?new Date(pv.d).toLocaleDateString("ru-RU"):"";
-    h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Куда сохранить копию?</div>
-    <p class="hint" style="pointer-events:none;margin:0 0 8px">Прошлая копия «${esc(pv&&pv.n||APPN)}» сохранена${pd?" "+pd:""}.</p>
-    <button class="les" data-a="bkrep"><span><b>Заменить прошлую копию</b><br><span class="sub">запись в тот же файл</span></span><span>›</span></button>
-    <button class="les" data-a="bkboth"><span><b>Выбрать другое место</b><br><span class="sub">папка на телефоне, Google Диск и др.</span></span><span>›</span></button>
-    <button class="next" style="background:none;border:1px solid var(--bd);color:var(--tx);font-size:18px;margin-top:8px" data-a="mback">Отмена</button></div>`;
   }else if(menuOpen==="r"){
     const dt=bkPend&&bkPend.o.date?new Date(bkPend.o.date):null,ds=dt&&!isNaN(dt)?dt.toLocaleDateString("ru-RU"):"";
     h+=`<div class="card"><div class="ru" style="cursor:default;font-size:22px;padding:14px 4px 10px">Восстановить данные?</div>
@@ -7730,8 +7704,7 @@ document.addEventListener("click",e=>{
   if(a==="mic")mic();else if(a==="tr")tapR();else if(a==="star"&&id!=null)toggleStar(id);else if(a==="sp"&&id!=null)speak(gr(id),isPhrase(id));else if(a==="aud")audPlay();else if(a==="audgo")audGo();else if(a==="audno"){audI=null;render()}else if(a==="audoff"){const x=D.L[audI];if(x)delete audS()[sigFor(x.lv)];audI=null;clearTimeout(audT);sv();render()}else if(a==="aall"){const ks=D.order.filter(k=>D.L[k]&&D.L[k].fx&&vis(D.L[k]).length),all=ks.length&&ks.every(k=>audS()[sigFor(D.L[k].lv)]);ks.forEach(k=>{const g=sigFor(D.L[k].lv);if(all)delete audS()[g];else audS()[g]=1});audI=null;clearTimeout(audT);sv();render();audAuto()}
   else if(a==="menu"){menuOpen=menuOpen?false:true;cbM="";render()}
   else if(a==="bksv"){cbM="";bkSave()}
-  else if(a==="bkrep"){bkSave("rep")}
-  else if(a==="bkboth"){bkSave("both")}
+  else if(a==="bkpick"){cbM="";bkSave("pick")}
   else if(a==="bkrs"){cbM="";bkPick()}
   else if(a==="bkgo"){bkGo()}
   else if(a==="rmsv"){try{localStorage.setItem("trainer-bks",String(Date.now()))}catch(e){}remindOpen=false;cbM="";menuOpen=true;render();bkSave()}
@@ -7752,7 +7725,6 @@ document.addEventListener("click",e=>{
   else if(a==="libx"){libOpen=false;libMv=null;libMw=null;libAsk=false;libAct=null;libDel=null;bM="";bShow="";render()}
   else if(a==="bl2"){libOpen=false;pickOpen=true;loadOpen=true;lRes=null;bM="";bShow="";render()}
   else if(a==="lsv")shareLib();
-  else if(a==="lbrep")shareLib("rep");else if(a==="lbboth")shareLib("both");else if(a==="lbx"){libAsk=false;render()}
   else if(a==="lrn"){const lib=D.libs[libAct];if(lib){renOpen=libAct;renT=lib.name;renM="";libOpen=false;libAct=null;render();setTimeout(()=>{const i=document.getElementById("rn");if(i){i.focus();i.select()}},0)}}
   else if(a==="ldl"){libDel=libAct;libAct=null;render()}else if(a==="lmv"){libMv=libAct;libAct=null;render()}else if(a==="lmvx"){libMv=null;render()}
   else if(a==="lnx"){libDel=null;render()}
