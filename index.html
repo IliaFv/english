@@ -7502,7 +7502,8 @@ async function bkSave(mode){
   try{sv()}catch(e){}
   const data={};BKK.forEach(k=>{try{const v=localStorage.getItem(k);if(v)data[k]=v}catch(e){}});
   const t=JSON.stringify({app:"trainer-backup",v:1,date:new Date().toISOString(),lang:LANG,data});
-  const name=APPN+(IOS?".txt":".json"),mime=IOS?"text/plain":"application/json";
+  const d=new Date(),z=x=>String(x).padStart(2,"0");
+  const name=APPN+" "+z(d.getDate())+"."+z(d.getMonth()+1)+"."+d.getFullYear()+" "+z(d.getHours())+"."+z(d.getMinutes())+(IOS?".txt":".json"),mime=IOS?"text/plain":"application/json";
   const fin=m=>{try{localStorage.setItem("trainer-bk",String(Date.now()))}catch(e){}remindOpen=false;menuOpen=true;cbM=m;render()};
   const back=()=>{cbM="";menuOpen=true;render()};
   const r=await saveFileUI(name,t,mime,APPN,true);
