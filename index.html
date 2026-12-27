@@ -7509,7 +7509,13 @@ async function bkSave(mode){
   const r=await saveFileUI(name,t,mime,APPN,true);
   if(r==="abort"){back();return}
   if(r==="fail"){cbM="Не удалось сохранить файл.";menuOpen=true;render();return}
-  fin(r==="download"?"Файл сохранён в «Загрузки» ✅"+saveInfo():r==="fell"?"Выбранное место не приняло файл (он получился пустым), поэтому копия сохранена в «Загрузки» ✅"+saveInfo():"Готово ✅ Копия сохранена"+(r==="picker"?saveInfo():""));
+  let hint="";
+  if(r!=="share"&&lastSave){
+    const nn=lastSave.name;let pv="";
+    try{pv=localStorage.getItem("trainer-bkname")||"";localStorage.setItem("trainer-bkname",nn)}catch(e){}
+    if(pv&&pv!==nn)hint=" Прошлая копия «"+pv+"» больше не нужна, её можно удалить.";
+  }
+  fin((r==="download"?"Файл сохранён в «Загрузки» ✅"+saveInfo():r==="fell"?"Выбранное место не приняло файл (он получился пустым), поэтому копия сохранена в «Загрузки» ✅"+saveInfo():"Готово ✅ Копия сохранена"+(r==="picker"?saveInfo():""))+hint);
 }
 function bkPick(){
   const i=document.createElement("input");i.type="file";i.accept=".json,application/json,text/plain";i.style.cssText="position:fixed;top:0;left:0;opacity:0;width:1px;height:1px";
