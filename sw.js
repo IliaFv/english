@@ -1,5 +1,5 @@
 // Poliglot IF: работа без интернета. Новая версия страницы подхватывается сама, когда есть сеть.
-const V = "poliglot-v1";
+const V = "poliglot-v2";
 const CORE = ["./", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
@@ -13,7 +13,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k))))
+      .then(ks => Promise.all(ks.filter(k => k.startsWith("poliglot-") && k !== V).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -26,7 +26,7 @@ self.addEventListener("fetch", e => {
     // страница и манифест: сначала сеть (чтобы приходили обновления), без сети берём сохранённое
     e.respondWith(
       fetch(r)
-        .then(res => { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); return res; })
+        .then(res => { if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); } return res; })
         .catch(() => caches.match(r).then(m => m || (r.mode === "navigate" ? caches.match("./") : undefined)))
     );
     return;
@@ -35,7 +35,7 @@ self.addEventListener("fetch", e => {
   e.respondWith(
     caches.match(r).then(m => {
       const net = fetch(r)
-        .then(res => { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); return res; })
+        .then(res => { if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); } return res; })
         .catch(() => m);
       return m || net;
     })
